@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpectraMind AI — Stage 4: Overlay Comparison</title>
+  <title>SpectraMind AI — Stage 5: Excel Export & Audit Workbench</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     body { background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
     .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
@@ -22,14 +23,14 @@
           <h1 class="text-lg font-bold text-slate-900 tracking-tight">SpectraMind AI</h1>
           <p class="text-xs text-slate-500">Live Hybrid GNN &amp; UV Analytical Method Validation</p>
         </div>
-        <span class="badge bg-purple-50 text-purple-700 border border-purple-200">Stage 4: Overlay Compare</span>
+        <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Stage 5: Complete &amp; Export</span>
       </div>
       <nav class="flex gap-2 overflow-x-auto pb-1 text-xs font-medium">
         <button id="tab1" onclick="switchTab(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">1. Live Drug Profile</button>
         <button id="tab2" onclick="switchTab(2)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">2. UV &amp; Multi-Solvent</button>
         <button id="tab3" onclick="switchTab(3)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">3. Beer-Lambert &amp; X/Y</button>
-        <button id="tab4" onclick="switchTab(4)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">4. Overlay Compare</button>
-        <button id="tab5" onclick="switchTab(5)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">5. Excel Export (Stage 5)</button>
+        <button id="tab4" onclick="switchTab(4)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">4. Overlay Compare</button>
+        <button id="tab5" onclick="switchTab(5)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">5. Excel Export</button>
       </nav>
     </div>
   </header>
@@ -217,7 +218,7 @@
     </section>
 
     <!-- PAGE 4: OVERLAY COMPARISON & APPLICABILITY DOMAIN -->
-    <section id="page4" class="space-y-4">
+    <section id="page4" class="hidden space-y-4">
       <div id="oodBanner" class="card p-4 border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-bold text-slate-900">Stage 4 — Standard / Hybrid GNN vs. User Lab X/Y Overlay</h2>
@@ -256,14 +257,59 @@
       </div>
     </section>
 
-    <!-- Placeholder for Stage 5 -->
-    <section id="page5" class="hidden card p-6 text-sm text-slate-600">Stage 5 (1-Click Excel Audit Export) next.</section>
+    <!-- PAGE 5: 1-CLICK EXCEL EXPORT & REPRODUCIBILITY SNAPSHOT -->
+    <section id="page5" class="space-y-4">
+      <div class="card p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Stage 5 — 1-Click Excel Audit Export &amp; Reproducibility Snapshot</h2>
+            <p class="text-xs text-slate-500">Exports a 4-sheet `.xlsx` workbook with provenance tags, calibration curves, OLS/ICH Q2 metrics, and overlay deviations.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportAuditExcel()" class="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg">
+              Download Excel (.xlsx)
+            </button>
+            <button onclick="copySnapshot()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg">
+              Copy JSON Snapshot
+            </button>
+          </div>
+        </div>
+        <p id="exportMsg" class="text-xs text-emerald-700 font-medium"></p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+            <div class="font-bold text-slate-800">Workbook Sheets Included</div>
+            <ul class="list-disc list-inside text-slate-600 space-y-0.5">
+              <li><code>Summary_Provenance</code> — API, SMILES, InChIKey, Live Source Tags</li>
+              <li><code>Baseline_Calibration</code> — Stage 2 Multi-Solvent Reference</li>
+              <li><code>Lab_Regression_Residuals</code> — Stage 3 OLS, R², LOD/LOQ, Flags</li>
+              <li><code>Overlay_Comparison</code> — Stage 4 Baseline vs Lab % Deviation</li>
+            </ul>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
+            <div class="font-bold text-slate-800">Governance &amp; Disclaimer</div>
+            <p class="text-slate-600">
+              PubChem &amp; openFDA fields are fetched live; λmax &amp; baseline slopes are Hybrid GNN pre-validation estimates. Always verify final release specs against official IP/BP/USP monographs and lab standards.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <div class="text-xs font-semibold text-slate-700 mb-1.5">Reproducibility Snapshot Preview</div>
+          <pre id="snapshotBox" class="p-3 bg-slate-900 text-slate-100 rounded-lg text-[11px] overflow-x-auto max-h-72"></pre>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script>
     window.SpectraMindState = {
+      appVersion: 'SpectraMind AI v1.0 (5-Stage Single-HTML MVP)',
       drug: 'Acetaminophen',
+      cid: null,
       smiles: 'CC(=O)NC1=CC=C(O)C=C1',
+      inchikey: null,
       complexity: 148,
       xlogp: 0.46,
       mw: 151.16,
@@ -296,6 +342,7 @@
       if (n === 2) recomputeUV();
       if (n === 3) runRegression();
       if (n === 4) renderOverlay();
+      if (n === 5) renderSnapshot();
     }
 
     function quickSearch(name) {
@@ -317,7 +364,9 @@
         const cid = p.CID;
 
         window.SpectraMindState.drug = name;
+        window.SpectraMindState.cid = cid;
         window.SpectraMindState.smiles = p.CanonicalSMILES || '';
+        window.SpectraMindState.inchikey = p.InChIKey || null;
         window.SpectraMindState.complexity = Number(p.Complexity) || 180;
         window.SpectraMindState.xlogp = Number(p.XLogP) || 1.0;
         window.SpectraMindState.mw = Number(p.MolecularWeight) || 200;
@@ -356,6 +405,7 @@
         status.textContent = `Loaded live data for "${name}" (CID: ${cid}).`;
         status.className = 'text-xs mt-2 text-emerald-700';
         recomputeUV();
+        renderSnapshot();
       } catch (e) {
         status.textContent = e.message;
         status.className = 'text-xs mt-2 text-red-600';
@@ -393,7 +443,7 @@
       }
 
       const concs = Array.from({ length: 6 }, (_, i) => Number((cMin + ((cMax - cMin) * i) / 5).toFixed(2)));
-      st.calibrationPoints = concs.map(c => ({ x: c, y: Number((slope * c).toFixed(3)) }));
+      st.calibrationPoints = concs.map(c => ({ concentration_ug_ml: c, reference_abs_au: Number((slope * c).toFixed(3)) }));
 
       const datasets = Object.entries(SOLVENTS).map(([k, info], idx) => {
         const palette = ['#0f172a', '#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed'];
@@ -498,12 +548,17 @@
       document.getElementById('lodLoqVal').textContent = `${lod.toFixed(2)} / ${loq.toFixed(2)} µg/mL`;
 
       const threshold = Math.max(0.02, 2.5 * sy);
-      tbody.innerHTML = rows.map(r => {
-        const flag = Math.abs(r.res) > threshold ? '<span class="text-rose-600 font-semibold">Outlier</span>' : '<span class="text-emerald-700">OK</span>';
-        return `<tr><td class="py-1">${r.x}</td><td>${r.y.toFixed(3)}</td><td>${r.yPred.toFixed(3)}</td><td>${r.res >= 0 ? '+' : ''}${r.res.toFixed(4)}</td><td>${flag}</td></tr>`;
-      }).join('');
+      const flaggedRows = rows.map(r => ({ ...r, flag: Math.abs(r.res) > threshold ? 'Outlier' : 'OK' }));
+      tbody.innerHTML = flaggedRows.map(r => `
+        <tr>
+          <td class="py-1">${r.x}</td>
+          <td>${r.y.toFixed(3)}</td>
+          <td>${r.yPred.toFixed(3)}</td>
+          <td>${r.res >= 0 ? '+' : ''}${r.res.toFixed(4)}</td>
+          <td>${r.flag === 'Outlier' ? '<span class="text-rose-600 font-semibold">Outlier</span>' : '<span class="text-emerald-700">OK</span>'}</td>
+        </tr>`).join('');
 
-      window.SpectraMindState.userRegression = { points: pts, slope, intercept, r2, sy, lod, loq, rows };
+      window.SpectraMindState.userRegression = { points: pts, slope, intercept, r2, sy, lod, loq, verdict: badge.textContent, rows: flaggedRows };
 
       if (resChart) resChart.destroy();
       resChart = new Chart(document.getElementById('residualChart'), {
@@ -518,7 +573,6 @@
       const reg = st.userRegression;
       if (!reg || !reg.points.length) return;
 
-      // Applicability domain check
       const inDomain = st.mw <= 900 && st.xlogp >= -4 && st.xlogp <= 8;
       const banner = document.getElementById('oodBanner');
       const badge = document.getElementById('oodBadge');
@@ -578,9 +632,116 @@
       });
     }
 
+    function buildSnapshotObj() {
+      const st = window.SpectraMindState;
+      const reg = st.userRegression || {};
+      const ov = st.overlaySummary || {};
+      return {
+        app: st.appVersion,
+        exported_at_ist: new Date().toISOString(),
+        drug: st.drug,
+        pubchem_cid: st.cid,
+        inchikey: st.inchikey,
+        smiles: st.smiles,
+        descriptors: { mw: st.mw, xlogp: st.xlogp, complexity: st.complexity },
+        provenance: {
+          molecule_properties: 'Live PubChem REST API',
+          regulatory_class: 'Live openFDA Drug Label API',
+          uv_baseline: 'Hybrid GNN Proxy + Solvent Shift Rule (Pre-Validation)',
+          calibration_regression: 'User Lab X/Y OLS + ICH Q2(R1) Sanity Check'
+        },
+        uv_config: { solvent: st.solvent, estimated_lambda_max_nm: st.lambdaMax, baseline_slope: st.slope },
+        regression_metrics: {
+          r2: reg.r2 ?? null,
+          slope: reg.slope ?? null,
+          intercept: reg.intercept ?? null,
+          lod_ug_ml: reg.lod ?? null,
+          loq_ug_ml: reg.loq ?? null,
+          beer_lambert_verdict: reg.verdict ?? null
+        },
+        overlay_summary: {
+          in_applicability_domain: ov.inDomain ?? null,
+          mean_abs_pct_deviation: ov.meanDev ?? null,
+          max_abs_pct_deviation: ov.maxDev ?? null
+        }
+      };
+    }
+
+    function renderSnapshot() {
+      document.getElementById('snapshotBox').textContent = JSON.stringify(buildSnapshotObj(), null, 2);
+    }
+
+    async function copySnapshot() {
+      const text = JSON.stringify(buildSnapshotObj(), null, 2);
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById('exportMsg').textContent = 'Snapshot JSON copied to clipboard.';
+      } catch {
+        document.getElementById('exportMsg').textContent = 'Clipboard blocked — copy directly from the preview box below.';
+      }
+    }
+
+    function exportAuditExcel() {
+      renderOverlay();
+      const st = window.SpectraMindState;
+      const reg = st.userRegression || { rows: [] };
+      const ov = st.overlaySummary || { rows: [] };
+      const snap = buildSnapshotObj();
+
+      const wb = XLSX.utils.book_new();
+
+      const summaryRows = [
+        { Field: 'App Version', Value: snap.app, Source: 'App Metadata' },
+        { Field: 'Exported (UTC)', Value: snap.exported_at_ist, Source: 'Browser Clock' },
+        { Field: 'Drug Name', Value: st.drug, Source: 'User Query' },
+        { Field: 'PubChem CID', Value: st.cid ?? 'N/A', Source: 'Live PubChem' },
+        { Field: 'InChIKey', Value: st.inchikey ?? 'N/A', Source: 'Live PubChem' },
+        { Field: 'SMILES', Value: st.smiles, Source: 'Live PubChem' },
+        { Field: 'MW (g/mol)', Value: st.mw, Source: 'Live PubChem' },
+        { Field: 'XLogP', Value: st.xlogp, Source: 'Live PubChem' },
+        { Field: 'Solvent', Value: st.solvent, Source: 'Stage 2 Input' },
+        { Field: 'Est. Lambda Max (nm)', Value: st.lambdaMax, Source: 'Hybrid GNN Estimate' },
+        { Field: 'Beer-Lambert Verdict', Value: reg.verdict ?? 'N/A', Source: 'Stage 3 Check' },
+        { Field: 'User R2', Value: reg.r2 ?? 'N/A', Source: 'Stage 3 OLS' },
+        { Field: 'LOD (ug/mL)', Value: reg.lod ?? 'N/A', Source: 'Stage 3 ICH Q2' },
+        { Field: 'LOQ (ug/mL)', Value: reg.loq ?? 'N/A', Source: 'Stage 3 ICH Q2' },
+        { Field: 'Applicability Domain', Value: ov.inDomain ? 'In Domain' : 'OOD Caution', Source: 'Stage 4 Check' },
+        { Field: 'Mean % Deviation', Value: ov.meanDev ?? 'N/A', Source: 'Stage 4 Overlay' }
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Summary_Provenance');
+
+      const baseRows = (st.calibrationPoints || []).length
+        ? st.calibrationPoints
+        : [{ concentration_ug_ml: 0, reference_abs_au: 0 }];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(baseRows), 'Baseline_Calibration');
+
+      const regRows = (reg.rows || []).map(r => ({
+        conc_ug_ml: r.x,
+        obs_abs_au: Number(r.y.toFixed(4)),
+        pred_abs_au: Number(r.yPred.toFixed(4)),
+        residual_au: Number(r.res.toFixed(4)),
+        flag: r.flag
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(regRows), 'Lab_Regression_Residuals');
+
+      const ovRows = (ov.rows || []).map(r => ({
+        conc_ug_ml: r.x,
+        baseline_ref_au: Number(r.refY.toFixed(4)),
+        user_obs_au: Number(r.y.toFixed(4)),
+        user_fit_au: Number(r.fitY.toFixed(4)),
+        pct_deviation_vs_ref: Number(r.pctDev.toFixed(2))
+      }));
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ovRows), 'Overlay_Comparison');
+
+      const safeName = (st.drug || 'Drug').replace(/[^a-zA-Z0-9_-]/g, '_');
+      XLSX.writeFile(wb, `SpectraMind_Audit_${safeName}.xlsx`);
+      document.getElementById('exportMsg').textContent = `Downloaded SpectraMind_Audit_${safeName}.xlsx (4 sheets).`;
+    }
+
     recomputeUV();
     runRegression();
     renderOverlay();
+    renderSnapshot();
   </script>
 </body>
 </html>
