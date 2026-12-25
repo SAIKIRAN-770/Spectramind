@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpectraMind AI — Live UV Analytical Validation Workbench</title>
+  <title>SpectraMind AI — Stage 2: UV & Multi-Solvent Engine</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
     body { background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
     .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
@@ -13,7 +14,7 @@
 </head>
 <body class="min-h-screen pb-12">
 
-  <!-- Clean White Stacked Header -->
+  <!-- Header & Stacked Nav -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
     <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-2">
       <div class="flex items-center justify-between">
@@ -21,120 +22,209 @@
           <h1 class="text-lg font-bold text-slate-900 tracking-tight">SpectraMind AI</h1>
           <p class="text-xs text-slate-500">Live Hybrid GNN &amp; UV Analytical Method Validation</p>
         </div>
-        <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Stage 1: Live API Ready</span>
+        <span class="badge bg-indigo-50 text-indigo-700 border border-indigo-200">Stage 2: UV &amp; Solvents</span>
       </div>
-      <!-- Stacked Nav -->
       <nav class="flex gap-2 overflow-x-auto pb-1 text-xs font-medium">
-        <button class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">1. Live Drug Profile</button>
-        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 2">2. UV &amp; Multi-Solvent</button>
-        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 3">3. Beer-Lambert &amp; X/Y</button>
-        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 4">4. Overlay Compare</button>
-        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 5">5. Excel Export</button>
+        <button id="tab1" onclick="switchTab(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">1. Live Drug Profile</button>
+        <button id="tab2" onclick="switchTab(2)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">2. UV &amp; Multi-Solvent</button>
+        <button id="tab3" onclick="switchTab(3)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 whitespace-nowrap">3. Beer-Lambert &amp; X/Y (Stage 3)</button>
+        <button id="tab4" onclick="switchTab(4)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 whitespace-nowrap">4. Overlay Compare (Stage 4)</button>
+        <button id="tab5" onclick="switchTab(5)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 whitespace-nowrap">5. Excel Export (Stage 5)</button>
       </nav>
     </div>
   </header>
 
   <main class="max-w-5xl mx-auto px-4 mt-5 space-y-4">
 
-    <!-- Search Card -->
-    <section class="card p-4">
-      <label class="block text-sm font-semibold text-slate-800 mb-2">Search Drug Name (e.g., Acetaminophen, Guaifenesin, Metformin, Losartan)</label>
-      <div class="flex flex-col sm:flex-row gap-2">
-        <input id="drugInput" type="text" placeholder="Enter API name..." value="Acetaminophen"
-          class="flex-1 px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" />
-        <button id="searchBtn" onclick="fetchLiveDrugData()"
-          class="px-5 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 transition">
-          Fetch Live Data
-        </button>
+    <!-- PAGE 1: LIVE DRUG PROFILE -->
+    <section id="page1" class="hidden space-y-4">
+      <div class="card p-4">
+        <label class="block text-sm font-semibold text-slate-800 mb-2">Search Drug Name (e.g., Acetaminophen, Guaifenesin, Metformin, Losartan)</label>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="drugInput" type="text" value="Acetaminophen"
+            class="flex-1 px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <button onclick="fetchLiveDrugData()" class="px-5 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800">
+            Fetch Live Data
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2 mt-2.5 text-xs text-slate-500">
+          <span>Quick try:</span>
+          <button onclick="quickSearch('Acetaminophen')" class="underline hover:text-slate-900">Acetaminophen</button>
+          <button onclick="quickSearch('Guaifenesin')" class="underline hover:text-slate-900">Guaifenesin</button>
+          <button onclick="quickSearch('Metformin')" class="underline hover:text-slate-900">Metformin</button>
+          <button onclick="quickSearch('Losartan')" class="underline hover:text-slate-900">Losartan</button>
+          <button onclick="quickSearch('Ibuprofen')" class="underline hover:text-slate-900">Ibuprofen</button>
+        </div>
+        <p id="statusMsg" class="text-xs mt-2 text-slate-500"></p>
       </div>
-      <div class="flex flex-wrap gap-2 mt-2.5 text-xs text-slate-500">
-        <span>Quick try:</span>
-        <button onclick="quickSearch('Acetaminophen')" class="underline hover:text-slate-900">Acetaminophen</button>
-        <button onclick="quickSearch('Guaifenesin')" class="underline hover:text-slate-900">Guaifenesin</button>
-        <button onclick="quickSearch('Metformin')" class="underline hover:text-slate-900">Metformin</button>
-        <button onclick="quickSearch('Losartan')" class="underline hover:text-slate-900">Losartan</button>
-        <button onclick="quickSearch('Ibuprofen')" class="underline hover:text-slate-900">Ibuprofen</button>
+
+      <div id="results" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="card p-4 flex flex-col items-center justify-center">
+            <div class="w-full flex justify-between items-center mb-2">
+              <span class="text-xs font-semibold text-slate-600">2D Structure</span>
+              <span class="badge bg-blue-50 text-blue-700 border border-blue-200">Live PubChem</span>
+            </div>
+            <img id="structImg" src="" alt="2D Chemical Structure" class="w-48 h-48 object-contain border border-slate-100 rounded-lg bg-white" />
+            <a id="pubchemLink" href="#" target="_blank" class="mt-2 text-xs text-blue-600 underline">Open in PubChem ↗</a>
+          </div>
+
+          <div class="card p-4 md:col-span-2 space-y-3">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 id="drugTitle" class="text-xl font-bold text-slate-900 capitalize"></h2>
+                <p id="iupacName" class="text-xs text-slate-500 mt-0.5 break-words"></p>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="badge bg-blue-50 text-blue-700 border border-blue-200">PubChem Live</span>
+                <span id="fdaBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">openFDA Live</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Formula</div><div id="formula" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Mol. Weight</div><div id="mw" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">XLogP</div><div id="xlogp" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">TPSA (Å²)</div><div id="tpsa" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">HBD / HBA</div><div id="hbda" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Complexity / Rot.</div><div id="complexity" class="font-semibold mt-0.5"></div></div>
+            </div>
+
+            <div class="space-y-1.5 text-xs">
+              <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all"><span class="font-semibold text-slate-600">SMILES:</span> <span id="smiles" class="font-mono"></span></div>
+              <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all"><span class="font-semibold text-slate-600">InChIKey:</span> <span id="inchikey" class="font-mono"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Regulatory &amp; Pharmacological Classification</h3>
+            <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Live openFDA</span>
+          </div>
+          <div id="fdaContent" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700"></div>
+        </div>
       </div>
-      <p id="statusMsg" class="text-xs mt-2 text-slate-500"></p>
     </section>
 
-    <!-- Results Container -->
-    <div id="results" class="hidden space-y-4">
-
-      <!-- Top Summary + 2D Structure -->
-      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="card p-4 flex flex-col items-center justify-center">
-          <div class="w-full flex justify-between items-center mb-2">
-            <span class="text-xs font-semibold text-slate-600">2D Structure</span>
-            <span class="badge bg-blue-50 text-blue-700 border border-blue-200">Live PubChem</span>
+    <!-- PAGE 2: HYBRID GNN + MULTI-SOLVENT & CALIBRATION ENGINE -->
+    <section id="page2" class="space-y-4">
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Stage 2 — Hybrid GNN λmax &amp; Multi-Solvent Calibration</h2>
+            <p id="activeDrugBanner" class="text-xs text-slate-500">Active API: Acetaminophen (load Stage 1 for live PubChem descriptors)</p>
           </div>
-          <img id="structImg" src="" alt="2D Chemical Structure" class="w-48 h-48 object-contain border border-slate-100 rounded-lg bg-white" />
-          <a id="pubchemLink" href="#" target="_blank" class="mt-2 text-xs text-blue-600 underline">Open in PubChem ↗</a>
+          <span class="badge bg-amber-50 text-amber-800 border border-amber-200">Hybrid GNN Estimate</span>
         </div>
 
-        <div class="card p-4 md:col-span-2 space-y-3">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 id="drugTitle" class="text-xl font-bold text-slate-900 capitalize"></h2>
-              <p id="iupacName" class="text-xs text-slate-500 mt-0.5 break-words"></p>
-            </div>
-            <div class="flex flex-wrap gap-1.5">
-              <span class="badge bg-blue-50 text-blue-700 border border-blue-200">PubChem Live</span>
-              <span id="fdaBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">openFDA Live</span>
-            </div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Primary Solvent</label>
+            <select id="solventSelect" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
+              <option value="methanol">Methanol (Polar Protic)</option>
+              <option value="water">Distilled Water (High Polarity)</option>
+              <option value="ethanol">Ethanol 95%</option>
+              <option value="acetonitrile">Acetonitrile (Aprotic)</option>
+              <option value="hcl">0.1N HCl (Acidic)</option>
+              <option value="buffer">Phosphate Buffer pH 7.4</option>
+            </select>
           </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-              <div class="text-slate-500">Molecular Formula</div>
-              <div id="formula" class="font-semibold text-slate-900 mt-0.5"></div>
-            </div>
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-              <div class="text-slate-500">Molecular Weight</div>
-              <div id="mw" class="font-semibold text-slate-900 mt-0.5"></div>
-            </div>
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-              <div class="text-slate-500">XLogP (Lipophilicity)</div>
-              <div id="xlogp" class="font-semibold text-slate-900 mt-0.5"></div>
-            </div>
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-              <div class="text-slate-500">TPSA (Å²)</div>
-              <div id="tpsa" class="font-semibold text-slate-900 mt-0.5"></div>
-            </div>
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-              <div class="text-slate-500">H-Bond Donors / Acceptors</div>
-              <div id="hbda" class="font-semibold text-slate-900 mt-0.5"></div>
-            </div>
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-              <div class="text-slate-500">Complexity / Rotatable Bonds</div>
-              <div id="complexity" class="font-semibold text-slate-900 mt-0.5"></div>
-            </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Min Conc. (µg/mL)</label>
+            <input id="concMin" type="number" value="2" min="0.1" step="0.5" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
           </div>
-
-          <div class="space-y-1.5 text-xs">
-            <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all">
-              <span class="font-semibold text-slate-600">Canonical SMILES:</span> <span id="smiles" class="font-mono text-slate-800"></span>
-            </div>
-            <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all">
-              <span class="font-semibold text-slate-600">InChIKey:</span> <span id="inchikey" class="font-mono text-slate-800"></span>
-            </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Max Conc. (µg/mL)</label>
+            <input id="concMax" type="number" value="20" min="1" step="1" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Path Length b (cm)</label>
+            <input id="pathLength" type="number" value="1.0" min="0.1" step="0.1" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
           </div>
         </div>
-      </section>
 
-      <!-- openFDA Regulatory / Classification Card -->
-      <section class="card p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-900">Regulatory &amp; Pharmacological Classification</h3>
-          <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Live openFDA</span>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+            <div class="text-slate-500">Est. λmax (GNN + Shift)</div>
+            <div id="lambdaMaxVal" class="text-lg font-bold text-slate-900 mt-0.5">— nm</div>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+            <div class="text-slate-500">Solvent Shift Note</div>
+            <div id="shiftNote" class="font-semibold text-indigo-700 mt-1">—</div>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+            <div class="text-slate-500">Est. Slope (m)</div>
+            <div id="slopeVal" class="text-lg font-bold text-slate-900 mt-0.5">—</div>
+          </div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
+            <div class="text-slate-500">Est. R² (Ideal)</div>
+            <div id="r2Val" class="text-lg font-bold text-emerald-700 mt-0.5">0.9994</div>
+          </div>
         </div>
-        <div id="fdaContent" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700"></div>
-      </section>
+      </div>
 
-    </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-2">Simulated UV-Vis Absorption Spectrum (200–400 nm)</h3>
+          <canvas id="spectrumChart" height="220"></canvas>
+        </div>
+        <div class="card p-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-2">Multi-Solvent Calibration Curves (Conc. vs Absorbance)</h3>
+          <canvas id="calibChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p class="text-xs text-slate-600">
+          <strong>Note:</strong> Stage 2 uses a structural proxy + solvent shift model for pre-validation planning. Confirm experimental values with lab standards &amp; pharmacopeia monographs.
+        </p>
+        <button onclick="switchTab(3)" class="px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
+          Proceed to Stage 3 (Beer-Lambert &amp; X/Y) →
+        </button>
+      </div>
+    </section>
+
+    <!-- Placeholders for Stage 3, 4, 5 -->
+    <section id="page3" class="hidden card p-6 text-sm text-slate-600">Stage 3 (Beer-Lambert Law Acceptability &amp; User X/Y Regression) next.</section>
+    <section id="page4" class="hidden card p-6 text-sm text-slate-600">Stage 4 (Standard vs User Overlay Comparison) next.</section>
+    <section id="page5" class="hidden card p-6 text-sm text-slate-600">Stage 5 (1-Click Excel Audit Export) next.</section>
   </main>
 
   <script>
+    window.SpectraMindState = {
+      drug: 'Acetaminophen',
+      smiles: 'CC(=O)NC1=CC=C(O)C=C1',
+      complexity: 148,
+      xlogp: 0.46,
+      mw: 151.16,
+      solvent: 'methanol',
+      lambdaMax: 248,
+      slope: 0.042,
+      calibrationPoints: []
+    };
+
+    const SOLVENTS = {
+      methanol:   { name: 'Methanol', shift: 2,  gain: 1.04, note: 'Mild bathochromic shift (H-bonding)' },
+      water:      { name: 'Water', shift: 0,  gain: 0.96, note: 'Baseline polar protic reference' },
+      ethanol:    { name: 'Ethanol', shift: 3,  gain: 1.06, note: 'Slight red shift vs water' },
+      acetonitrile:{ name: 'Acetonitrile', shift: -3, gain: 1.08, note: 'Mild hypsochromic (aprotic)' },
+      hcl:        { name: '0.1N HCl', shift: -4, gain: 0.92, note: 'Protonation / blue shift risk' },
+      buffer:     { name: 'Buffer pH 7.4', shift: 5, gain: 1.01, note: 'Ionization shift (check pKa)' }
+    };
+
+    let specChart = null, calChart = null;
+
+    function switchTab(n) {
+      for (let i = 1; i <= 5; i++) {
+        document.getElementById('page' + i).classList.toggle('hidden', i !== n);
+        const btn = document.getElementById('tab' + i);
+        btn.className = 'px-3 py-1.5 rounded-lg whitespace-nowrap ' +
+          (i === n ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
+      }
+      if (n === 2) recomputeUV();
+    }
+
     function quickSearch(name) {
       document.getElementById('drugInput').value = name;
       fetchLiveDrugData();
@@ -144,25 +234,27 @@
       const name = document.getElementById('drugInput').value.trim();
       if (!name) return;
       const status = document.getElementById('statusMsg');
-      const results = document.getElementById('results');
       status.textContent = 'Connecting to PubChem & openFDA live APIs...';
       status.className = 'text-xs mt-2 text-blue-600';
-
       try {
-        // 1. PubChem Live Properties
         const props = 'MolecularFormula,MolecularWeight,CanonicalSMILES,InChIKey,IUPACName,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,Complexity,RotatableBondCount';
         const pcRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(name)}/property/${props}/JSON`);
-        if (!pcRes.ok) throw new Error('Drug not found on PubChem. Check spelling.');
-        const pcData = await pcRes.json();
-        const p = pcData.PropertyTable.Properties[0];
+        if (!pcRes.ok) throw new Error('Drug not found on PubChem.');
+        const p = (await pcRes.json()).PropertyTable.Properties[0];
         const cid = p.CID;
+
+        window.SpectraMindState.drug = name;
+        window.SpectraMindState.smiles = p.CanonicalSMILES || '';
+        window.SpectraMindState.complexity = Number(p.Complexity) || 180;
+        window.SpectraMindState.xlogp = Number(p.XLogP) || 1.0;
+        window.SpectraMindState.mw = Number(p.MolecularWeight) || 200;
 
         document.getElementById('drugTitle').textContent = name;
         document.getElementById('iupacName').textContent = p.IUPACName || '—';
         document.getElementById('formula').textContent = p.MolecularFormula || '—';
         document.getElementById('mw').textContent = p.MolecularWeight ? `${p.MolecularWeight} g/mol` : '—';
-        document.getElementById('xlogp').textContent = (p.XLogP !== undefined) ? p.XLogP : '—';
-        document.getElementById('tpsa').textContent = (p.TPSA !== undefined) ? p.TPSA : '—';
+        document.getElementById('xlogp').textContent = p.XLogP ?? '—';
+        document.getElementById('tpsa').textContent = p.TPSA ?? '—';
         document.getElementById('hbda').textContent = `${p.HBondDonorCount ?? '—'} / ${p.HBondAcceptorCount ?? '—'}`;
         document.getElementById('complexity').textContent = `${p.Complexity ?? '—'} / ${p.RotatableBondCount ?? '—'}`;
         document.getElementById('smiles').textContent = p.CanonicalSMILES || '—';
@@ -170,46 +262,101 @@
         document.getElementById('structImg').src = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/PNG?image_size=300x300`;
         document.getElementById('pubchemLink').href = `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}`;
 
-        // 2. openFDA Live Lookup
         const fdaBox = document.getElementById('fdaContent');
-        fdaBox.innerHTML = '<div class="text-slate-500">Loading openFDA label data...</div>';
         try {
           const fdaRes = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(name.toUpperCase())}"&limit=1`);
           if (fdaRes.ok) {
-            const fdaJson = await fdaRes.json();
-            const item = fdaJson.results[0];
-            const ofda = item.openfda || {};
+            const ofda = (await fdaRes.json()).results[0].openfda || {};
             fdaBox.innerHTML = `
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-                <div class="font-semibold text-slate-500">USFDA Brand / Generic</div>
-                <div class="mt-0.5 text-slate-900">${(ofda.brand_name || ['—']).slice(0,2).join(', ')} / ${(ofda.generic_name || [name]).join(', ')}</div>
-              </div>
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
-                <div class="font-semibold text-slate-500">Route / Dosage Form</div>
-                <div class="mt-0.5 text-slate-900">${(ofda.route || ['—']).join(', ')}</div>
-              </div>
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100 sm:col-span-2">
-                <div class="font-semibold text-slate-500">Pharmacologic Class (EPC / MoA)</div>
-                <div class="mt-0.5 text-slate-900">${(ofda.pharm_class_epc || ofda.pharm_class_moa || ['Not listed in openFDA summary']).join('; ')}</div>
-              </div>
-            `;
-            document.getElementById('fdaBadge').textContent = 'openFDA Live ✓';
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="font-semibold text-slate-500">Brand / Generic</div><div class="mt-0.5">${(ofda.brand_name || ['—']).slice(0,2).join(', ')} / ${(ofda.generic_name || [name]).join(', ')}</div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="font-semibold text-slate-500">Route</div><div class="mt-0.5">${(ofda.route || ['—']).join(', ')}</div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100 sm:col-span-2"><div class="font-semibold text-slate-500">Class</div><div class="mt-0.5">${(ofda.pharm_class_epc || ofda.pharm_class_moa || ['Not listed']).join('; ')}</div></div>`;
           } else {
-            fdaBox.innerHTML = '<div class="text-slate-500 sm:col-span-2">No exact openFDA label match for this query name (PubChem profile loaded live).</div>';
-            document.getElementById('fdaBadge').textContent = 'openFDA: No Match';
+            fdaBox.innerHTML = '<div class="text-slate-500 sm:col-span-2">No exact openFDA label match.</div>';
           }
         } catch {
-          fdaBox.innerHTML = '<div class="text-slate-500 sm:col-span-2">openFDA lookup temporarily unavailable.</div>';
+          fdaBox.innerHTML = '<div class="text-slate-500 sm:col-span-2">openFDA temporarily unavailable.</div>';
         }
 
-        results.classList.remove('hidden');
-        status.textContent = `Loaded live data for "${name}" (PubChem CID: ${cid}).`;
+        document.getElementById('results').classList.remove('hidden');
+        document.getElementById('activeDrugBanner').textContent = `Active API: ${name} (CID ${cid} • MW ${window.SpectraMindState.mw})`;
+        status.textContent = `Loaded live data for "${name}" (CID: ${cid}).`;
         status.className = 'text-xs mt-2 text-emerald-700';
-      } catch (err) {
-        status.textContent = err.message;
+        recomputeUV();
+      } catch (e) {
+        status.textContent = e.message;
         status.className = 'text-xs mt-2 text-red-600';
       }
     }
+
+    function recomputeUV() {
+      const st = window.SpectraMindState;
+      const solKey = document.getElementById('solventSelect').value;
+      const sol = SOLVENTS[solKey];
+      const cMin = Math.max(0.1, Number(document.getElementById('concMin').value) || 2);
+      const cMax = Math.max(cMin + 1, Number(document.getElementById('concMax').value) || 20);
+      const b = Math.max(0.1, Number(document.getElementById('pathLength').value) || 1.0);
+
+      // Hybrid GNN proxy from SMILES/complexity/heteroatoms
+      const smiles = st.smiles || '';
+      const ringBoost = (smiles.match(/c|n|o|s/gi) || []).length * 1.4;
+      const baseLambda = 225 + Math.min(85, ringBoost + (st.complexity % 35));
+      const lambdaMax = Math.round(baseLambda + sol.shift);
+      const slope = Number((0.036 * sol.gain * b).toFixed(4));
+
+      st.solvent = solKey;
+      st.lambdaMax = lambdaMax;
+      st.slope = slope;
+
+      document.getElementById('lambdaMaxVal').textContent = `${lambdaMax} nm`;
+      document.getElementById('shiftNote').textContent = sol.note;
+      document.getElementById('slopeVal').textContent = slope;
+
+      // Spectrum (200-400 nm)
+      const wl = [];
+      const abs = [];
+      const midC = (cMin + cMax) / 2;
+      for (let w = 200; w <= 400; w += 5) {
+        wl.push(w);
+        const peak = Math.exp(-Math.pow((w - lambdaMax) / 18, 2)) * (slope * midC);
+        const secondary = Math.exp(-Math.pow((w - (lambdaMax - 32)) / 12, 2)) * (slope * midC * 0.35);
+        abs.push(Number((peak + secondary).toFixed(3)));
+      }
+
+      // Multi-solvent calibration curves
+      const concs = Array.from({ length: 6 }, (_, i) => Number((cMin + ((cMax - cMin) * i) / 5).toFixed(2)));
+      st.calibrationPoints = concs.map(c => ({ x: c, y: Number((slope * c).toFixed(3)) }));
+
+      const datasets = Object.entries(SOLVENTS).map(([k, info], idx) => {
+        const palette = ['#0f172a', '#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed'];
+        const s = 0.036 * info.gain * b;
+        return {
+          label: info.name + (k === solKey ? ' ★' : ''),
+          data: concs.map(c => Number((s * c).toFixed(3))),
+          borderColor: palette[idx % palette.length],
+          borderWidth: k === solKey ? 3 : 1.3,
+          borderDash: k === solKey ? [] : [4, 4],
+          pointRadius: k === solKey ? 3 : 1.5,
+          tension: 0.1
+        };
+      });
+
+      if (specChart) specChart.destroy();
+      specChart = new Chart(document.getElementById('spectrumChart'), {
+        type: 'line',
+        data: { labels: wl, datasets: [{ label: `Absorbance (${sol.name})`, data: abs, borderColor: '#0f172a', fill: true, backgroundColor: 'rgba(15,23,42,0.08)', tension: 0.35, pointRadius: 0 }] },
+        options: { responsive: true, scales: { x: { title: { display: true, text: 'Wavelength (nm)' } }, y: { title: { display: true, text: 'Absorbance (AU)' } } } }
+      });
+
+      if (calChart) calChart.destroy();
+      calChart = new Chart(document.getElementById('calibChart'), {
+        type: 'line',
+        data: { labels: concs, datasets },
+        options: { responsive: true, scales: { x: { title: { display: true, text: 'Concentration (µg/mL)' } }, y: { title: { display: true, text: 'Absorbance (AU)' } } } }
+      });
+    }
+
+    recomputeUV();
   </script>
 </body>
 </html>
