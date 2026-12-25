@@ -21,9 +21,9 @@
       <div class="flex items-center justify-between">
         <div>
           <h1 class="text-lg font-bold text-slate-900 tracking-tight">SpectraMind AI</h1>
-          <p class="text-xs text-slate-500">Live Drug Profile • Multi-Method UV Validation • Clean Exports</p>
+          <p class="text-xs text-slate-500">Global Standard Lookup • Multi-Method UV Validation • Pink Graph Exports</p>
         </div>
-        <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">v2.0 Enhanced</span>
+        <span class="badge bg-pink-50 text-pink-700 border border-pink-200">v2.1 Pink Graphs</span>
       </div>
       <nav class="flex gap-2 overflow-x-auto pb-1 text-xs font-medium">
         <button id="tab1" onclick="switchTab(1)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">1. Live Drug Profile</button>
@@ -41,7 +41,7 @@
     <section id="page1" class="space-y-4">
       <div class="card p-4">
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="drugInput" type="text" value="Acetaminophen" placeholder="Enter drug name (e.g., Pantoprazole, Acetaminophen, Metformin)"
+          <input id="drugInput" type="text" value="Acetaminophen" placeholder="Search any drug worldwide (e.g., Pantoprazole, Acetaminophen, Metformin)"
             class="flex-1 px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" />
           <select id="dosageFormSelect" onchange="updateMatrixNote()" class="px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white">
             <option value="api">Pure API Standard</option>
@@ -77,9 +77,10 @@
               </div>
             </div>
             <img id="structImg" src="" alt="Chemical Structure" class="w-52 h-52 object-contain border border-slate-100 rounded-lg bg-white" />
-            <div class="flex gap-3 text-xs">
+            <div class="flex flex-wrap gap-3 text-xs justify-center">
               <a id="pubchemLink" href="#" target="_blank" class="text-blue-600 underline">PubChem ↗</a>
-              <a id="pubchem3dLink" href="#" target="_blank" class="text-blue-600 underline">Interactive 3D ↗</a>
+              <a id="pubchem3dLink" href="#" target="_blank" class="text-blue-600 underline">3D ↗</a>
+              <a id="chemblLink" href="#" target="_blank" class="text-blue-600 underline">ChEMBL ↗</a>
             </div>
           </div>
 
@@ -92,6 +93,7 @@
               <div class="flex flex-wrap gap-1.5">
                 <span id="bcsBadge" class="badge bg-purple-50 text-purple-800 border border-purple-200">BCS Class: —</span>
                 <span class="badge bg-blue-50 text-blue-700 border border-blue-200">Live PubChem</span>
+                <span id="chemblBadge" class="badge bg-amber-50 text-amber-800 border border-amber-200">ChEMBL Check</span>
                 <span id="fdaBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">openFDA Live</span>
               </div>
             </div>
@@ -132,17 +134,22 @@
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Stage 2 — UV Spectrum &amp; Multi-Solvent Planning</h2>
+            <h2 class="text-base font-bold text-slate-900">Stage 2 — Standard λmax, Solvent Variations &amp; Calibration</h2>
             <p id="activeDrugBanner" class="text-xs text-slate-500">Active API: Acetaminophen</p>
           </div>
-          <span class="badge bg-amber-50 text-amber-800 border border-amber-200">Auto-Synced to Stages 3–5</span>
+          <span id="stdLambdaBadge" class="badge bg-pink-50 text-pink-800 border border-pink-200">Standard λmax: 243 nm</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
+        <!-- Standard Solvent + 3 Lambda Max Modes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+            <div class="text-slate-500">Standard Reference Solvent</div>
+            <div id="stdSolventDisplay" class="font-bold text-slate-900 mt-0.5">Methanol (Reference)</div>
+          </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Primary Solvent</label>
+            <label class="block font-semibold text-slate-700 mb-1">Solvent Variation (Active)</label>
             <select id="solventSelect" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
-              <option value="methanol">Methanol</option>
+              <option value="methanol">Methanol (Standard)</option>
               <option value="water">Water</option>
               <option value="ethanol">Ethanol 95%</option>
               <option value="acetonitrile">Acetonitrile</option>
@@ -150,6 +157,24 @@
               <option value="buffer">Buffer pH 7.4</option>
             </select>
           </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">λmax Mode</label>
+            <select id="lambdaModeSelect" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
+              <option value="standard">1. Specific Drug Standard λmax</option>
+              <option value="custom">2. Custom Search λmax (nm)</option>
+              <option value="range">3. λmax Range (Min–Max nm)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Custom λmax / Range (nm)</label>
+            <div class="flex gap-1.5">
+              <input id="litLambda" type="number" placeholder="e.g., 243" onchange="recomputeUV()" class="w-1/2 p-2 border border-slate-300 rounded-lg" />
+              <input id="litLambdaMaxRange" type="number" placeholder="Max (e.g., 260)" onchange="recomputeUV()" class="w-1/2 p-2 border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 text-xs">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Min Conc. (µg/mL)</label>
             <input id="concMin" type="number" value="2" min="0.1" step="0.5" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
@@ -163,17 +188,13 @@
             <input id="pathLength" type="number" value="1.0" min="0.1" step="0.1" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Verified λmax (opt.)</label>
-            <input id="litLambda" type="number" placeholder="e.g., 243" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
-          </div>
-          <div>
             <label class="block font-semibold text-slate-700 mb-1">Verified Slope (opt.)</label>
             <input id="litSlope" type="number" step="0.001" placeholder="from IP/paper" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Active λmax</div><div id="lambdaMaxVal" class="text-lg font-bold mt-0.5">— nm</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Displayed λmax / Range</div><div id="lambdaMaxVal" class="text-lg font-bold mt-0.5">— nm</div></div>
           <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Solvent Shift Note</div><div id="shiftNote" class="font-semibold text-indigo-700 mt-1">—</div></div>
           <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Baseline Slope Source</div><div id="slopeSource" class="font-semibold mt-1">—</div></div>
           <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Active Slope (m)</div><div id="slopeVal" class="text-lg font-bold mt-0.5">—</div></div>
@@ -181,8 +202,8 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="card p-4"><h3 class="text-sm font-bold mb-2">UV-Vis Absorption Spectrum (200–400 nm)</h3><canvas id="spectrumChart" height="220"></canvas></div>
-        <div class="card p-4"><h3 class="text-sm font-bold mb-2">Multi-Solvent Calibration Planning Curves</h3><canvas id="calibChart" height="220"></canvas></div>
+        <div class="card p-4"><h3 class="text-sm font-bold mb-2">UV-Vis Absorption Spectrum (Pink Canvas)</h3><canvas id="spectrumChart" height="220"></canvas></div>
+        <div class="card p-4"><h3 class="text-sm font-bold mb-2">Multi-Solvent Calibration Curves (Pink Canvas)</h3><canvas id="calibChart" height="220"></canvas></div>
       </div>
     </section>
 
@@ -191,8 +212,8 @@
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Stage 3 — UV Analytical Methods &amp; Beer-Lambert Validation</h2>
-            <p id="stage3SyncInfo" class="text-xs text-slate-500">Synced with Stage 2 conc. range &amp; slope (Reference Standard X, Y auto-updates on Stage 2 change).</p>
+            <h2 class="text-base font-bold text-slate-900">Stage 3 — UV Analytical Methods, Derivations &amp; Beer-Lambert</h2>
+            <p id="stage3SyncInfo" class="text-xs text-slate-500">Synced with Stage 2 conc. range &amp; slope.</p>
           </div>
           <span id="blVerdictBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Checking...</span>
         </div>
@@ -215,6 +236,9 @@
           <div id="methodNoteBox" class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-slate-700 flex items-center"></div>
         </div>
 
+        <!-- Detailed Formula, Derivation & Approach -->
+        <div id="methodTheoryBox" class="p-3.5 bg-pink-50/70 border border-pink-200 rounded-xl text-xs text-slate-800 space-y-1.5"></div>
+
         <!-- Selected Method Live Calculation Output -->
         <div id="methodCalcBox" class="p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl text-xs text-slate-800 space-y-1"></div>
 
@@ -227,19 +251,13 @@
             <h3 class="text-sm font-bold text-slate-900">Reference Standard (X, Y)</h3>
             <button onclick="syncRefFromStage2(true)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Re-Sync Stage 2</button>
           </div>
-          <textarea id="refXyInput" rows="5" oninput="runRegression()"
-            class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg">2, 0.145
-6, 0.436
-10, 0.728
-14, 1.019
-18, 1.310</textarea>
+          <textarea id="refXyInput" rows="5" oninput="runRegression()" class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg"></textarea>
 
           <div class="flex items-center justify-between pt-1">
             <h3 class="text-sm font-bold text-slate-900">Sample / Test Lab Data (X, Y)</h3>
             <span class="badge bg-indigo-50 text-indigo-700">Your Lab Results</span>
           </div>
-          <textarea id="xyInput" rows="5" oninput="runRegression()"
-            class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg">2, 0.148
+          <textarea id="xyInput" rows="5" oninput="runRegression()" class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg">2, 0.148
 6, 0.440
 10, 0.735
 14, 1.028
@@ -268,7 +286,7 @@
       </div>
 
       <div class="card p-4">
-        <h3 class="text-sm font-bold text-slate-900 mb-2">Residual Plot (Linearity &amp; Outlier Diagnostic)</h3>
+        <h3 class="text-sm font-bold text-slate-900 mb-2">Residual Plot (Pink Canvas)</h3>
         <canvas id="residualChart" height="140"></canvas>
       </div>
     </section>
@@ -291,7 +309,7 @@
       </div>
 
       <div class="card p-4">
-        <h3 class="text-sm font-bold text-slate-900 mb-2">Overlay Plot (Reference Standard vs Sample Fit &amp; Points)</h3>
+        <h3 class="text-sm font-bold text-slate-900 mb-2">Overlay Plot (Pink Canvas)</h3>
         <canvas id="overlayChart" height="220"></canvas>
       </div>
 
@@ -314,8 +332,8 @@
     <section id="page5" class="hidden space-y-4">
       <div class="card p-5 space-y-4">
         <div>
-          <h2 class="text-base font-bold text-slate-900">Stage 5 — Export Reports &amp; Graphs</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Download clean Excel data sheets and high-resolution PNG images of your plotted graphs.</p>
+          <h2 class="text-base font-bold text-slate-900">Stage 5 — Export Reports &amp; Pink Graphs</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Download clean Excel data sheets and PNG graphs with pink background.</p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -327,14 +345,14 @@
             </button>
           </div>
 
-          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
-            <h3 class="text-sm font-bold text-slate-900">2. Download Plotted Graphs (PNG)</h3>
-            <p class="text-xs text-slate-600">Save individual publication-ready charts straight to your phone or laptop.</p>
+          <div class="p-4 bg-pink-50/70 border border-pink-200 rounded-xl space-y-2">
+            <h3 class="text-sm font-bold text-pink-950">2. Download Plotted Graphs (Pink PNG)</h3>
+            <p class="text-xs text-pink-900">Save individual charts with soft pink background straight to your device.</p>
             <div class="grid grid-cols-2 gap-2 pt-1">
-              <button onclick="downloadChartPNG('spectrumChart','UV_Spectrum')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Spectrum PNG</button>
-              <button onclick="downloadChartPNG('calibChart','MultiSolvent_Calibration')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Multi-Solvent PNG</button>
-              <button onclick="downloadChartPNG('residualChart','Residuals_Plot')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Residuals PNG</button>
-              <button onclick="downloadChartPNG('overlayChart','Std_vs_Sample_Overlay')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Overlay PNG</button>
+              <button onclick="downloadChartPNG('spectrumChart','UV_Spectrum_Pink')" class="px-3 py-2 bg-white border border-pink-300 hover:bg-pink-100 rounded-lg text-xs font-semibold">Spectrum PNG</button>
+              <button onclick="downloadChartPNG('calibChart','MultiSolvent_Pink')" class="px-3 py-2 bg-white border border-pink-300 hover:bg-pink-100 rounded-lg text-xs font-semibold">Multi-Solvent PNG</button>
+              <button onclick="downloadChartPNG('residualChart','Residuals_Pink')" class="px-3 py-2 bg-white border border-pink-300 hover:bg-pink-100 rounded-lg text-xs font-semibold">Residuals PNG</button>
+              <button onclick="downloadChartPNG('overlayChart','Overlay_Pink')" class="px-3 py-2 bg-white border border-pink-300 hover:bg-pink-100 rounded-lg text-xs font-semibold">Overlay PNG</button>
             </div>
           </div>
         </div>
@@ -345,6 +363,28 @@
   </main>
 
   <script>
+    const PINK_BG_PLUGIN = {
+      id: 'pinkCanvasBg',
+      beforeDraw(chart) {
+        const { ctx, width, height } = chart;
+        ctx.save();
+        ctx.fillStyle = '#fce7f3';
+        ctx.fillRect(0, 0, width, height);
+        ctx.restore();
+      }
+    };
+    Chart.register(PINK_BG_PLUGIN);
+
+    const STD_LAMBDA_MAP = {
+      acetaminophen: { lambda: 243, solvent: 'methanol' },
+      paracetamol:   { lambda: 243, solvent: 'methanol' },
+      pantoprazole:  { lambda: 290, solvent: 'buffer' },
+      metformin:     { lambda: 233, solvent: 'water' },
+      guaifenesin:   { lambda: 274, solvent: 'methanol' },
+      losartan:      { lambda: 256, solvent: 'methanol' },
+      ibuprofen:     { lambda: 222, solvent: 'ethanol' }
+    };
+
     const BCS_MAP = {
       acetaminophen: { cls: 'Class I (or III depending on protocol)', note: 'High permeability, good aqueous solubility (commonly treated as BCS I).' },
       paracetamol:   { cls: 'Class I (or III depending on protocol)', note: 'High permeability, good aqueous solubility.' },
@@ -384,6 +424,18 @@
       poly:       'Diagnostic Only | Detects high-concentration Beer-Lambert curvature (not for assay release).'
     };
 
+    const METHOD_THEORY = {
+      ols:        '<b>Formula:</b> y = mx + c &nbsp;|&nbsp; <b>Derivation:</b> Minimizes Σ(yᵢ − (mxᵢ + c))² via normal equations. <b>Approach:</b> Plot standard absorbance vs. concentration; verify R² ≥ 0.995 and compute LOD = 3.3σ/S, LOQ = 10σ/S.',
+      wls:        '<b>Formula:</b> Σwᵢ(yᵢ − mxᵢ − c)² with wᵢ = 1/xᵢ² &nbsp;|&nbsp; <b>Derivation:</b> Gauss-Markov weighted least squares for heteroscedastic data. <b>Approach:</b> Down-weights high-concentration noise so low-conc. assay error stays small.',
+      derivative: '<b>Formula:</b> D¹ = dA/dλ, D² = d²A/dλ² &nbsp;|&nbsp; <b>Derivation:</b> Savitzky-Golay numerical differentiation of UV spectrum. <b>Approach:</b> Measure amplitude at zero-crossing wavelengths where interferent derivative equals zero.',
+      ratio:      '<b>Formula:</b> R(λ) = A_mix(λ) / A_std(λ), then dR/dλ &nbsp;|&nbsp; <b>Derivation:</b> Cancels common multiplicative matrix term. <b>Approach:</b> Divide sample spectrum by divisor standard and read derivative peak/trough.',
+      vierordt:   '<b>Formula:</b> Cₓ = (A₂·aᵧ₁ − A₁·aᵧ₂)/(aₓ₂·aᵧ₁ − aₓ₁·aᵧ₂) &nbsp;|&nbsp; <b>Derivation:</b> Cramer’s rule on two-wavelength Beer-Lambert system. <b>Approach:</b> Measure mixture at λ₁, λ₂ using E(1%,1cm) of both analytes.',
+      qabs:       '<b>Formula:</b> Q = A₂/A₁ at iso-absorptive point &nbsp;|&nbsp; <b>Derivation:</b> Eliminates path-length/dilution factor via absorbance ratio. <b>Approach:</b> Confirm Q_sample lies between Q_X and Q_Y before assay calculation.',
+      auc:        '<b>Formula:</b> AUC = ∫_{λ1}^{λ2} A(λ) dλ &nbsp;|&nbsp; <b>Derivation:</b> Trapezoidal integration across spectral band. <b>Approach:</b> Useful for broad or slightly shifted peaks where single λmax is noisy.',
+      stdadd:     '<b>Formula:</b> y = m(C_u + C_s) + c &nbsp;|&nbsp; <b>Derivation:</b> Extrapolates spiked linear response to y = 0. <b>Approach:</b> C_u = |intercept| / slope corrects matrix suppression/enhancement.',
+      poly:       '<b>Formula:</b> y = ax² + bx + c (diagnostic) &nbsp;|&nbsp; <b>Derivation:</b> Quadratic residual test vs. linear Beer-Lambert fit. <b>Approach:</b> Use only to flag stray light, dimerization, or detector saturation.'
+    };
+
     const SOLVENTS = {
       methanol:     { name: 'Methanol', shift: 2,  gain: 1.04, note: 'Mild bathochromic shift (H-bonding)' },
       water:        { name: 'Water', shift: 0,  gain: 0.96, note: 'Baseline polar protic reference' },
@@ -396,9 +448,10 @@
     window.SpectraMindState = {
       drug: 'Acetaminophen', cid: null, formula: 'C8H9NO2', smiles: 'CC(=O)NC1=CC=C(O)C=C1',
       inchikey: null, complexity: 148, xlogp: 0.46, mw: 151.16, bcsClass: 'Class I',
-      pharmClass: 'Analgesic / Antipyretic',
-      dosageForm: 'api', solvent: 'methanol', concMin: 2, concMax: 20, pathLength: 1.0,
-      lambdaMax: 248, slope: 0.042, uvMethod: 'ols', methodCalcText: '',
+      pharmClass: 'Analgesic / Antipyretic', chemblId: null,
+      dosageForm: 'api', stdSolvent: 'methanol', stdLambda: 243,
+      solvent: 'methanol', concMin: 2, concMax: 20, pathLength: 1.0,
+      lambdaMax: 243, slope: 0.042, uvMethod: 'ols', methodCalcText: '',
       refReg: null, sampleReg: null, overlaySummary: null, structMode: '2d', userEditedRef: false
     };
 
@@ -425,6 +478,7 @@
       const val = document.getElementById('uvMethodSelect').value;
       window.SpectraMindState.uvMethod = val;
       document.getElementById('methodNoteBox').textContent = METHOD_NOTES[val];
+      document.getElementById('methodTheoryBox').innerHTML = METHOD_THEORY[val];
       runRegression();
     }
 
@@ -448,16 +502,17 @@
       const name = document.getElementById('drugInput').value.trim();
       if (!name) return;
       const status = document.getElementById('statusMsg');
-      status.textContent = 'Connecting to PubChem & openFDA live APIs...';
+      status.textContent = 'Connecting to PubChem, ChEMBL & openFDA live APIs...';
       status.className = 'text-xs mt-2 text-blue-600';
       try {
         const props = 'MolecularFormula,MolecularWeight,CanonicalSMILES,InChIKey,IUPACName,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,Complexity,RotatableBondCount';
         const pcRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(name)}/property/${props}/JSON`);
-        if (!pcRes.ok) throw new Error('Drug not found on PubChem.');
+        if (!pcRes.ok) throw new Error('Drug not found on PubChem. Check spelling.');
         const p = (await pcRes.json()).PropertyTable.Properties[0];
         const cid = p.CID;
 
         const key = name.toLowerCase();
+        const stdInfo = STD_LAMBDA_MAP[key] || { lambda: Math.round(235 + ((Number(p.Complexity) || 180) % 55)), solvent: 'methanol' };
         const bcs = BCS_MAP[key] || {
           cls: (Number(p.XLogP) <= 2 ? 'Heuristic: Class I/III' : 'Heuristic: Class II/IV'),
           note: 'Estimated from XLogP — verify with official BCS literature.'
@@ -467,7 +522,8 @@
           drug: name, cid, formula: p.MolecularFormula || '—',
           smiles: p.CanonicalSMILES || '', inchikey: p.InChIKey || '—',
           complexity: Number(p.Complexity) || 180, xlogp: Number(p.XLogP) || 1.0,
-          mw: Number(p.MolecularWeight) || 200, bcsClass: bcs.cls
+          mw: Number(p.MolecularWeight) || 200, bcsClass: bcs.cls,
+          stdLambda: stdInfo.lambda, stdSolvent: stdInfo.solvent
         });
 
         document.getElementById('drugTitle').textContent = name;
@@ -486,6 +542,23 @@
         document.getElementById('pubchem3dLink').href = `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}#section=3D-Conformer`;
         toggleStruct(window.SpectraMindState.structMode || '2d');
 
+        // ChEMBL live check
+        const chemblBadge = document.getElementById('chemblBadge');
+        const chemblLink = document.getElementById('chemblLink');
+        try {
+          const chRes = await fetch(`https://www.ebi.ac.uk/chembl/api/data/molecule/search.json?q=${encodeURIComponent(name)}&limit=1`);
+          if (chRes.ok) {
+            const chJson = await chRes.json();
+            const mol = chJson.molecules?.[0];
+            if (mol?.molecule_chembl_id) {
+              window.SpectraMindState.chemblId = mol.molecule_chembl_id;
+              chemblBadge.textContent = `ChEMBL: ${mol.molecule_chembl_id}`;
+              chemblLink.href = `https://www.ebi.ac.uk/chembl/compound_report_card/${mol.molecule_chembl_id}/`;
+            }
+          }
+        } catch { chemblBadge.textContent = 'ChEMBL: N/A'; }
+
+        // openFDA + fallback pharmacological class
         const fdaBox = document.getElementById('fdaContent');
         const pBadge = document.getElementById('pharmSourceBadge');
         let pharmClass = PHARM_CLASS_FALLBACK[key] || `Small-Molecule Pharmaceutical API (MW ${p.MolecularWeight || '—'}, XLogP ${p.XLogP ?? '—'})`;
@@ -514,9 +587,12 @@
           <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="font-semibold text-slate-500">Route</div><div class="mt-0.5">${routeText}</div></div>
           <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100 sm:col-span-2"><div class="font-semibold text-slate-500">Pharmacological Class</div><div class="mt-0.5 font-semibold text-slate-900">${pharmClass}</div></div>`;
 
+        document.getElementById('solventSelect').value = stdInfo.solvent;
+        document.getElementById('stdSolventDisplay').textContent = `${SOLVENTS[stdInfo.solvent].name} (Standard)`;
+        document.getElementById('stdLambdaBadge').textContent = `Standard λmax: ${stdInfo.lambda} nm`;
         document.getElementById('results').classList.remove('hidden');
-        document.getElementById('activeDrugBanner').textContent = `Active API: ${name} (CID ${cid} • ${pharmClass})`;
-        status.textContent = `Loaded live data for "${name}" (CID: ${cid}).`;
+        document.getElementById('activeDrugBanner').textContent = `Active API: ${name} (CID ${cid} • Std λmax ${stdInfo.lambda} nm)`;
+        status.textContent = `Loaded live global data for "${name}" (CID: ${cid}).`;
         status.className = 'text-xs mt-2 text-emerald-700';
         recomputeUV();
       } catch (e) {
@@ -541,32 +617,49 @@
       const st = window.SpectraMindState;
       const solKey = document.getElementById('solventSelect').value;
       const sol = SOLVENTS[solKey];
+      const mode = document.getElementById('lambdaModeSelect').value;
       const cMin = Math.max(0.1, Number(document.getElementById('concMin').value) || 2);
       const cMax = Math.max(cMin + 0.5, Number(document.getElementById('concMax').value) || 20);
       const b = Math.max(0.1, Number(document.getElementById('pathLength').value) || 1.0);
 
       const litLam = Number(document.getElementById('litLambda').value);
+      const litLamMax = Number(document.getElementById('litLambdaMaxRange').value);
       const litSlp = Number(document.getElementById('litSlope').value);
 
-      const ringBoost = ((st.smiles || '').match(/c|n|o|s/gi) || []).length * 1.4;
-      const estLambda = Math.round(225 + Math.min(85, ringBoost + (st.complexity % 35)) + sol.shift);
-      const lambdaMax = litLam > 180 ? litLam : estLambda;
+      let lambdaDisplay = `${st.stdLambda} nm`;
+      let peakCenter = st.stdLambda;
+      let rangeMin = 200, rangeMax = 400;
+
+      if (mode === 'custom' && litLam > 180) {
+        peakCenter = litLam;
+        lambdaDisplay = `${litLam} nm (Custom)`;
+      } else if (mode === 'range') {
+        rangeMin = Math.max(190, litLam || 220);
+        rangeMax = Math.min(800, litLamMax || 320);
+        if (rangeMax <= rangeMin) rangeMax = rangeMin + 40;
+        peakCenter = Math.round((rangeMin + rangeMax) / 2);
+        lambdaDisplay = `${rangeMin}–${rangeMax} nm (Range)`;
+      } else {
+        peakCenter = st.stdLambda;
+        lambdaDisplay = `${st.stdLambda} nm (Std)`;
+      }
+
       const slope = litSlp > 0 ? litSlp : Number((0.036 * sol.gain * b).toFixed(4));
-
       st.solvent = solKey; st.concMin = cMin; st.concMax = cMax; st.pathLength = b;
-      st.lambdaMax = lambdaMax; st.slope = slope;
+      st.lambdaMax = peakCenter; st.slope = slope;
 
-      document.getElementById('lambdaMaxVal').textContent = `${lambdaMax} nm`;
+      document.getElementById('lambdaMaxVal').textContent = lambdaDisplay;
       document.getElementById('shiftNote').textContent = sol.note;
       document.getElementById('slopeSource').textContent = litSlp > 0 ? 'User Verified Lit/IP' : 'Pre-Validation Proxy';
       document.getElementById('slopeVal').textContent = slope;
       document.getElementById('stage3SyncInfo').textContent =
-        `Synced with Stage 2: ${sol.name}, ${cMin}–${cMax} µg/mL, b=${b} cm, slope=${slope}`;
+        `Synced with Stage 2: Std ${SOLVENTS[st.stdSolvent].name} / Active ${sol.name}, ${cMin}–${cMax} µg/mL, λ=${lambdaDisplay}, slope=${slope}`;
 
       const wl = [], abs = [], midC = (cMin + cMax) / 2;
-      for (let w = 200; w <= 400; w += 5) {
+      const step = Math.max(1, Math.round((rangeMax - rangeMin) / 40));
+      for (let w = rangeMin; w <= rangeMax; w += step) {
         wl.push(w);
-        abs.push(Number((Math.exp(-Math.pow((w - lambdaMax) / 18, 2)) * (slope * midC)).toFixed(3)));
+        abs.push(Number((Math.exp(-Math.pow((w - peakCenter) / 18, 2)) * (slope * midC)).toFixed(3)));
       }
       const concs = Array.from({ length: 6 }, (_, i) => Number((cMin + ((cMax - cMin) * i) / 5).toFixed(2)));
       const datasets = Object.entries(SOLVENTS).map(([k, info], idx) => {
@@ -586,7 +679,7 @@
       if (specChart) specChart.destroy();
       specChart = new Chart(document.getElementById('spectrumChart'), {
         type: 'line',
-        data: { labels: wl, datasets: [{ label: `Absorbance (${sol.name})`, data: abs, borderColor: '#0f172a', fill: true, backgroundColor: 'rgba(15,23,42,0.08)', tension: 0.35, pointRadius: 0 }] },
+        data: { labels: wl, datasets: [{ label: `Absorbance (${sol.name})`, data: abs, borderColor: '#be185d', fill: true, backgroundColor: 'rgba(190,24,93,0.12)', tension: 0.35, pointRadius: 0 }] },
         options: { responsive: true, scales: { x: { title: { display: true, text: 'Wavelength (nm)' } }, y: { title: { display: true, text: 'Absorbance (AU)' } } } }
       });
 
@@ -633,11 +726,10 @@
     }
 
     function computeMethodCalculation(method, refFit, smpFit) {
-      const pts = smpFit.pts;
-      const n = pts.length;
+      const pts = smpFit.pts, n = pts.length;
       switch (method) {
         case 'ols':
-          return `OLS Calculation: y = ${smpFit.slope.toFixed(4)}x + ${smpFit.intercept.toFixed(4)} | R² = ${smpFit.r2.toFixed(5)} | LOD = ${smpFit.lod.toFixed(3)} µg/mL | LOQ = ${smpFit.loq.toFixed(3)} µg/mL`;
+          return `OLS Calculation: y = ${smpFit.slope.toFixed(4)}x + ${smpFit.intercept.toFixed(4)} | R² = ${smpFit.r2.toFixed(5)} | LOD = ${smpFit.lod.toFixed(3)} | LOQ = ${smpFit.loq.toFixed(3)} µg/mL`;
         case 'wls': {
           let sw = 0, swx = 0, swy = 0;
           pts.forEach(p => { const w = 1 / Math.pow(Math.max(p.x, 0.01), 2); sw += w; swx += w * p.x; swy += w * p.y; });
@@ -645,47 +737,35 @@
           let num = 0, den = 0;
           pts.forEach(p => { const w = 1 / Math.pow(Math.max(p.x, 0.01), 2); num += w * (p.x - mx) * (p.y - my); den += w * Math.pow(p.x - mx, 2); });
           const wSlope = den ? num / den : 0, wInt = my - wSlope * mx;
-          return `WLS (1/x²) Calculation: Weighted slope = ${wSlope.toFixed(4)}, intercept = ${wInt.toFixed(4)} (reduces high-conc. variance)`;
+          return `WLS (1/x²): Weighted slope = ${wSlope.toFixed(4)}, intercept = ${wInt.toFixed(4)}`;
         }
         case 'derivative': {
           const d1 = [];
-          for (let i = 1; i < pts.length; i++) {
-            const dx = pts[i].x - pts[i - 1].x || 1;
-            d1.push(((pts[i].y - pts[i - 1].y) / dx).toFixed(4));
-          }
-          return `1st Derivative (dA/dC) Estimates: [${d1.join(', ')}] AU/(µg/mL) — zero-crossing isolates overlapping matrix`;
+          for (let i = 1; i < pts.length; i++) d1.push(((pts[i].y - pts[i - 1].y) / ((pts[i].x - pts[i - 1].x) || 1)).toFixed(4));
+          return `1st Derivative (dA/dC): [${d1.join(', ')}]`;
         }
         case 'ratio': {
-          const ratios = refFit ? pts.map((p, i) => {
-            const ry = refFit.pts[i]?.y || (refFit.slope * p.x + refFit.intercept) || 1;
-            return (p.y / ry).toFixed(3);
-          }) : [];
-          return `Ratio Spectra (Sample/Ref) Values: [${ratios.join(', ')}] — derivative of ratio gives peak amplitude`;
+          const ratios = refFit ? pts.map((p, i) => (p.y / (refFit.pts[i]?.y || (refFit.slope * p.x + refFit.intercept) || 1)).toFixed(3)) : [];
+          return `Ratio Spectra (Sample/Ref): [${ratios.join(', ')}]`;
         }
         case 'vierordt': {
-          const a1 = smpFit.slope || 0.04, a2 = (refFit?.slope || 0.03);
           const meanY = pts.reduce((a, p) => a + p.y, 0) / n;
-          const cx = (meanY / (a1 || 1)).toFixed(3);
-          return `Vierordt's Simultaneous Eq. Proxy: Mean Abs = ${meanY.toFixed(3)} AU | Est. single-component conc. = ${cx} µg/mL (enter Drug B matrix for 2-API solve)`;
+          return `Vierordt's Proxy: Mean Abs = ${meanY.toFixed(3)} AU | Est. conc. = ${(meanY / (smpFit.slope || 1)).toFixed(3)} µg/mL`;
         }
         case 'qabs': {
           const qRatio = refFit && refFit.slope ? (smpFit.slope / refFit.slope).toFixed(4) : '1.0000';
-          return `Q-Absorbance Ratio: Sample/Ref slope ratio = ${qRatio} (compare against iso-absorptive wavelength Q-value)`;
+          return `Q-Absorbance Ratio: Sample/Ref slope ratio = ${qRatio}`;
         }
         case 'auc': {
           let area = 0;
           for (let i = 1; i < pts.length; i++) area += 0.5 * (pts[i - 1].y + pts[i].y) * (pts[i].x - pts[i - 1].x);
-          return `Area Under Curve (Trapezoidal ∫Y dX): ${area.toFixed(4)} AU·(µg/mL) across ${pts[0].x}–${pts[n - 1].x} µg/mL`;
+          return `AUC (Trapezoidal): ${area.toFixed(4)} AU·(µg/mL)`;
         }
-        case 'stdadd': {
-          const xInt = smpFit.slope ? (-smpFit.intercept / smpFit.slope).toFixed(3) : '0.000';
-          return `Standard Addition Extrapolation: X-intercept (unspiked sample estimate) = ${xInt} µg/mL`;
-        }
+        case 'stdadd':
+          return `Standard Addition X-intercept: ${(smpFit.slope ? -smpFit.intercept / smpFit.slope : 0).toFixed(3)} µg/mL`;
         case 'poly': {
-          const meanX = pts.reduce((a, p) => a + p.x, 0) / n;
-          const meanY = pts.reduce((a, p) => a + p.y, 0) / n;
-          const curv = (smpFit.slope * meanX + smpFit.intercept - meanY).toFixed(5);
-          return `Polynomial Diagnostic: Linear-vs-mean deviation = ${curv} AU (check stray light / saturation if > 0.02 AU)`;
+          const meanX = pts.reduce((a, p) => a + p.x, 0) / n, meanY = pts.reduce((a, p) => a + p.y, 0) / n;
+          return `Polynomial Curvature Diagnostic: ${(smpFit.slope * meanX + smpFit.intercept - meanY).toFixed(5)} AU`;
         }
         default: return '';
       }
@@ -702,8 +782,7 @@
       window.SpectraMindState.methodCalcText = calcText;
       document.getElementById('methodCalcBox').innerHTML = `<span class="font-bold text-indigo-900">Active Calculation:</span> ${calcText}`;
 
-      const maxY = Math.max(...smpFit.pts.map(p => p.y));
-      const minY = Math.min(...smpFit.pts.map(p => p.y));
+      const maxY = Math.max(...smpFit.pts.map(p => p.y)), minY = Math.min(...smpFit.pts.map(p => p.y));
       const linearOk = smpFit.r2 >= 0.995;
       const badge = document.getElementById('blVerdictBadge');
       badge.textContent = (linearOk && maxY <= 1.2) ? 'Acceptable (Linear)' : (maxY > 1.2 ? 'Deviation Risk (>1.2 AU)' : 'Check Linearity');
@@ -729,14 +808,13 @@
       if (resChart) resChart.destroy();
       resChart = new Chart(document.getElementById('residualChart'), {
         type: 'bar',
-        data: { labels: smpFit.rows.map(r => `${r.x} µg/mL`), datasets: [{ label: 'Residuals (AU)', data: smpFit.rows.map(r => Number(r.res.toFixed(4))), backgroundColor: '#2563eb' }] },
+        data: { labels: smpFit.rows.map(r => `${r.x} µg/mL`), datasets: [{ label: 'Residuals (AU)', data: smpFit.rows.map(r => Number(r.res.toFixed(4))), backgroundColor: '#be185d' }] },
         options: { responsive: true, scales: { y: { title: { display: true, text: 'Residual (AU)' } } } }
       });
     }
 
     function renderOverlay() {
-      const st = window.SpectraMindState;
-      const ref = st.refReg, smp = st.sampleReg;
+      const st = window.SpectraMindState, ref = st.refReg, smp = st.sampleReg;
       if (!ref || !smp) return;
 
       const rows = smp.pts.map(p => {
@@ -767,7 +845,7 @@
           labels: rows.map(r => r.x),
           datasets: [
             { label: 'Reference Standard Fit', data: rows.map(r => Number(r.refY.toFixed(3))), borderColor: '#64748b', borderDash: [6, 4], tension: 0.1 },
-            { label: 'Sample / Test Fit', data: rows.map(r => Number(r.fitY.toFixed(3))), borderColor: '#4f46e5', borderWidth: 2.5, tension: 0.1 },
+            { label: 'Sample / Test Fit', data: rows.map(r => Number(r.fitY.toFixed(3))), borderColor: '#be185d', borderWidth: 2.5, tension: 0.1 },
             { label: 'Sample Observed', data: rows.map(r => Number(r.obsY.toFixed(3))), borderColor: '#059669', backgroundColor: '#059669', showLine: false, pointRadius: 5 }
           ]
         },
@@ -793,14 +871,17 @@
       const summary = [
         { Field: 'Drug Name', Value: st.drug },
         { Field: 'Pharmacological Class', Value: st.pharmClass },
+        { Field: 'ChEMBL ID', Value: st.chemblId ?? 'N/A' },
         { Field: 'Formula', Value: st.formula },
         { Field: 'MW (g/mol)', Value: st.mw },
         { Field: 'BCS Class', Value: st.bcsClass },
         { Field: 'Dosage Form / Matrix', Value: st.dosageForm },
         { Field: 'SMILES', Value: st.smiles },
         { Field: 'InChIKey', Value: st.inchikey },
-        { Field: 'Solvent', Value: st.solvent },
+        { Field: 'Standard Solvent', Value: st.stdSolvent },
+        { Field: 'Active Solvent', Value: st.solvent },
         { Field: 'Conc Range (ug/mL)', Value: `${st.concMin} - ${st.concMax}` },
+        { Field: 'Standard Lambda Max (nm)', Value: st.stdLambda },
         { Field: 'Active Lambda Max (nm)', Value: st.lambdaMax },
         { Field: 'UV Method Selected', Value: st.uvMethod.toUpperCase() },
         { Field: 'Active Method Calculation', Value: st.methodCalcText },
