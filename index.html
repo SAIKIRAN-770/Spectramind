@@ -37,7 +37,7 @@
 
   <main class="max-w-5xl mx-auto px-4 mt-5 space-y-4">
 
-    <!-- PAGE 1: LIVE DRUG PROFILE (2D/3D + BCS + MATRIX AWARENESS) -->
+    <!-- PAGE 1: LIVE DRUG PROFILE -->
     <section id="page1" class="space-y-4">
       <div class="card p-4">
         <div class="flex flex-col sm:flex-row gap-2">
@@ -64,12 +64,10 @@
         <p id="statusMsg" class="text-xs mt-2 text-slate-500"></p>
       </div>
 
-      <!-- Dosage Form / Matrix Note -->
       <div id="matrixBanner" class="card p-3 bg-indigo-50/60 border-indigo-200 text-xs text-indigo-900"></div>
 
       <div id="results" class="hidden space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- 2D / 3D Structure Card -->
           <div class="card p-4 flex flex-col items-center justify-center space-y-2">
             <div class="w-full flex justify-between items-center">
               <span class="text-xs font-semibold text-slate-700">Chemical Structure</span>
@@ -85,7 +83,6 @@
             </div>
           </div>
 
-          <!-- A-Z Drug Properties + BCS Class -->
           <div class="card p-4 md:col-span-2 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -130,7 +127,7 @@
       </div>
     </section>
 
-    <!-- PAGE 2: UV & MULTI-SOLVENT (WITH OPTIONAL VERIFIED LITERATURE ANCHOR) -->
+    <!-- PAGE 2: UV & MULTI-SOLVENT -->
     <section id="page2" class="hidden space-y-4">
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
@@ -138,7 +135,7 @@
             <h2 class="text-base font-bold text-slate-900">Stage 2 — UV Spectrum &amp; Multi-Solvent Planning</h2>
             <p id="activeDrugBanner" class="text-xs text-slate-500">Active API: Acetaminophen</p>
           </div>
-          <span class="badge bg-amber-50 text-amber-800 border border-amber-200">Pre-Validation Screening</span>
+          <span class="badge bg-amber-50 text-amber-800 border border-amber-200">Auto-Synced to Stages 3–5</span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
@@ -195,7 +192,7 @@
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">Stage 3 — UV Analytical Methods &amp; Beer-Lambert Validation</h2>
-            <p class="text-xs text-slate-500">Compare your <strong>Reference Standard (X, Y)</strong> directly against your <strong>Sample / Test (X, Y)</strong> — zero fake baselines.</p>
+            <p id="stage3SyncInfo" class="text-xs text-slate-500">Synced with Stage 2 conc. range &amp; slope (Reference Standard X, Y auto-updates on Stage 2 change).</p>
           </div>
           <span id="blVerdictBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Checking...</span>
         </div>
@@ -225,7 +222,7 @@
         <div class="card p-4 space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-900">Reference Standard (X, Y)</h3>
-            <span class="badge bg-slate-100 text-slate-700">Working Standard / Monograph</span>
+            <button onclick="syncRefFromStage2(true)" class="text-[11px] px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">Re-Sync Stage 2</button>
           </div>
           <textarea id="refXyInput" rows="5" oninput="runRegression()"
             class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg">2, 0.145
@@ -310,7 +307,7 @@
       </div>
     </section>
 
-    <!-- PAGE 5: CLEAN DOWNLOADS (EXCEL + GRAPH IMAGES ONLY — NO CODE BOX) -->
+    <!-- PAGE 5: CLEAN DOWNLOADS -->
     <section id="page5" class="hidden space-y-4">
       <div class="card p-5 space-y-4">
         <div>
@@ -386,9 +383,9 @@
     window.SpectraMindState = {
       drug: 'Acetaminophen', cid: null, formula: 'C8H9NO2', smiles: 'CC(=O)NC1=CC=C(O)C=C1',
       inchikey: null, complexity: 148, xlogp: 0.46, mw: 151.16, bcsClass: 'Class I',
-      dosageForm: 'api', solvent: 'methanol', lambdaMax: 248, slope: 0.042,
-      uvMethod: 'ols', refReg: null, sampleReg: null, overlaySummary: null,
-      structMode: '2d'
+      dosageForm: 'api', solvent: 'methanol', concMin: 2, concMax: 20, pathLength: 1.0,
+      lambdaMax: 248, slope: 0.042, uvMethod: 'ols', refReg: null, sampleReg: null,
+      overlaySummary: null, structMode: '2d', userEditedRef: false
     };
 
     let specChart = null, calChart = null, resChart = null, ovChart = null;
@@ -414,6 +411,7 @@
       const val = document.getElementById('uvMethodSelect').value;
       window.SpectraMindState.uvMethod = val;
       document.getElementById('methodNoteBox').textContent = METHOD_NOTES[val];
+      runRegression();
     }
 
     function toggleStruct(mode) {
@@ -501,6 +499,18 @@
       }
     }
 
+    function syncRefFromStage2(force = false) {
+      const st = window.SpectraMindState;
+      const refBox = document.getElementById('refXyInput');
+      if (!refBox) return;
+      if (st.userEditedRef && !force) return;
+      const concs = Array.from({ length: 5 }, (_, i) =>
+        Number((st.concMin + ((st.concMax - st.concMin) * i) / 4).toFixed(2))
+      );
+      refBox.value = concs.map(x => `${x}, ${(st.slope * x).toFixed(3)}`).join('\n');
+      st.userEditedRef = false;
+    }
+
     function recomputeUV() {
       const st = window.SpectraMindState;
       const solKey = document.getElementById('solventSelect').value;
@@ -517,11 +527,15 @@
       const lambdaMax = litLam > 180 ? litLam : estLambda;
       const slope = litSlp > 0 ? litSlp : Number((0.036 * sol.gain * b).toFixed(4));
 
-      st.solvent = solKey; st.lambdaMax = lambdaMax; st.slope = slope;
+      st.solvent = solKey; st.concMin = cMin; st.concMax = cMax; st.pathLength = b;
+      st.lambdaMax = lambdaMax; st.slope = slope;
+
       document.getElementById('lambdaMaxVal').textContent = `${lambdaMax} nm`;
       document.getElementById('shiftNote').textContent = sol.note;
       document.getElementById('slopeSource').textContent = litSlp > 0 ? 'User Verified Lit/IP' : 'Pre-Validation Proxy';
       document.getElementById('slopeVal').textContent = slope;
+      document.getElementById('stage3SyncInfo').textContent =
+        `Synced with Stage 2: ${sol.name}, ${cMin}–${cMax} µg/mL, b=${b} cm, slope=${slope}`;
 
       const wl = [], abs = [], midC = (cMin + cMax) / 2;
       for (let w = 200; w <= 400; w += 5) {
@@ -556,6 +570,11 @@
         data: { labels: concs, datasets },
         options: { responsive: true, scales: { x: { title: { display: true, text: 'Concentration (µg/mL)' } }, y: { title: { display: true, text: 'Absorbance (AU)' } } } }
       });
+
+      // Live cascade to Stage 3, Stage 4, Stage 5
+      syncRefFromStage2(false);
+      runRegression();
+      renderOverlay();
     }
 
     function parseXY(text) {
@@ -628,7 +647,6 @@
 
     function renderOverlay() {
       const st = window.SpectraMindState;
-      if (!st.refReg || !st.sampleReg) runRegression();
       const ref = st.refReg, smp = st.sampleReg;
       if (!ref || !smp) return;
 
@@ -692,6 +710,7 @@
         { Field: 'SMILES', Value: st.smiles },
         { Field: 'InChIKey', Value: st.inchikey },
         { Field: 'Solvent', Value: st.solvent },
+        { Field: 'Conc Range (ug/mL)', Value: `${st.concMin} - ${st.concMax}` },
         { Field: 'Active Lambda Max (nm)', Value: st.lambdaMax },
         { Field: 'UV Method Selected', Value: st.uvMethod.toUpperCase() },
         { Field: 'Reference Std Slope', Value: st.refReg?.slope?.toFixed(4) ?? 'N/A' },
@@ -708,11 +727,13 @@
       document.getElementById('exportMsg').textContent = `Downloaded SpectraMind_Validation_${safeName}.xlsx`;
     }
 
+    document.getElementById('refXyInput').addEventListener('input', () => {
+      window.SpectraMindState.userEditedRef = true;
+    });
+
     updateMatrixNote();
     updateMethodUI();
     recomputeUV();
-    runRegression();
-    renderOverlay();
   </script>
 </body>
 </html>
