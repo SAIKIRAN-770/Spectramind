@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpectraMind AI — Stage 5: Excel Export & Audit Workbench</title>
+  <title>SpectraMind AI — Enhanced 5-Stage UV Validation Workbench</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -21,29 +21,34 @@
       <div class="flex items-center justify-between">
         <div>
           <h1 class="text-lg font-bold text-slate-900 tracking-tight">SpectraMind AI</h1>
-          <p class="text-xs text-slate-500">Live Hybrid GNN &amp; UV Analytical Method Validation</p>
+          <p class="text-xs text-slate-500">Live Drug Profile • Multi-Method UV Validation • Clean Exports</p>
         </div>
-        <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Stage 5: Complete &amp; Export</span>
+        <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">v2.0 Enhanced</span>
       </div>
       <nav class="flex gap-2 overflow-x-auto pb-1 text-xs font-medium">
-        <button id="tab1" onclick="switchTab(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">1. Live Drug Profile</button>
+        <button id="tab1" onclick="switchTab(1)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">1. Live Drug Profile</button>
         <button id="tab2" onclick="switchTab(2)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">2. UV &amp; Multi-Solvent</button>
-        <button id="tab3" onclick="switchTab(3)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">3. Beer-Lambert &amp; X/Y</button>
+        <button id="tab3" onclick="switchTab(3)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">3. Methods &amp; X/Y</button>
         <button id="tab4" onclick="switchTab(4)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">4. Overlay Compare</button>
-        <button id="tab5" onclick="switchTab(5)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">5. Excel Export</button>
+        <button id="tab5" onclick="switchTab(5)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">5. Downloads</button>
       </nav>
     </div>
   </header>
 
   <main class="max-w-5xl mx-auto px-4 mt-5 space-y-4">
 
-    <!-- PAGE 1: LIVE DRUG PROFILE -->
-    <section id="page1" class="hidden space-y-4">
+    <!-- PAGE 1: LIVE DRUG PROFILE (2D/3D + BCS + MATRIX AWARENESS) -->
+    <section id="page1" class="space-y-4">
       <div class="card p-4">
-        <label class="block text-sm font-semibold text-slate-800 mb-2">Search Drug Name (e.g., Acetaminophen, Guaifenesin, Metformin, Losartan)</label>
         <div class="flex flex-col sm:flex-row gap-2">
-          <input id="drugInput" type="text" value="Acetaminophen"
+          <input id="drugInput" type="text" value="Acetaminophen" placeholder="Enter drug name (e.g., Pantoprazole, Acetaminophen, Metformin)"
             class="flex-1 px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" />
+          <select id="dosageFormSelect" onchange="updateMatrixNote()" class="px-3 py-2.5 text-sm border border-slate-300 rounded-lg bg-white">
+            <option value="api">Pure API Standard</option>
+            <option value="tablet">Tablet / Enteric-Coated</option>
+            <option value="iv">IV Injection / Lyophilized</option>
+            <option value="capsule">Capsule / Oral Suspension</option>
+          </select>
           <button onclick="fetchLiveDrugData()" class="px-5 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800">
             Fetch Live Data
           </button>
@@ -51,25 +56,36 @@
         <div class="flex flex-wrap gap-2 mt-2.5 text-xs text-slate-500">
           <span>Quick try:</span>
           <button onclick="quickSearch('Acetaminophen')" class="underline hover:text-slate-900">Acetaminophen</button>
+          <button onclick="quickSearch('Pantoprazole')" class="underline hover:text-slate-900">Pantoprazole</button>
           <button onclick="quickSearch('Guaifenesin')" class="underline hover:text-slate-900">Guaifenesin</button>
           <button onclick="quickSearch('Metformin')" class="underline hover:text-slate-900">Metformin</button>
           <button onclick="quickSearch('Losartan')" class="underline hover:text-slate-900">Losartan</button>
-          <button onclick="quickSearch('Ibuprofen')" class="underline hover:text-slate-900">Ibuprofen</button>
         </div>
         <p id="statusMsg" class="text-xs mt-2 text-slate-500"></p>
       </div>
 
+      <!-- Dosage Form / Matrix Note -->
+      <div id="matrixBanner" class="card p-3 bg-indigo-50/60 border-indigo-200 text-xs text-indigo-900"></div>
+
       <div id="results" class="hidden space-y-4">
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="card p-4 flex flex-col items-center justify-center">
-            <div class="w-full flex justify-between items-center mb-2">
-              <span class="text-xs font-semibold text-slate-600">2D Structure</span>
-              <span class="badge bg-blue-50 text-blue-700 border border-blue-200">Live PubChem</span>
+          <!-- 2D / 3D Structure Card -->
+          <div class="card p-4 flex flex-col items-center justify-center space-y-2">
+            <div class="w-full flex justify-between items-center">
+              <span class="text-xs font-semibold text-slate-700">Chemical Structure</span>
+              <div class="flex gap-1">
+                <button id="btn2d" onclick="toggleStruct('2d')" class="px-2 py-0.5 text-[11px] rounded bg-slate-900 text-white font-semibold">2D</button>
+                <button id="btn3d" onclick="toggleStruct('3d')" class="px-2 py-0.5 text-[11px] rounded bg-slate-100 text-slate-700 font-semibold">3D</button>
+              </div>
             </div>
-            <img id="structImg" src="" alt="2D Chemical Structure" class="w-48 h-48 object-contain border border-slate-100 rounded-lg bg-white" />
-            <a id="pubchemLink" href="#" target="_blank" class="mt-2 text-xs text-blue-600 underline">Open in PubChem ↗</a>
+            <img id="structImg" src="" alt="Chemical Structure" class="w-52 h-52 object-contain border border-slate-100 rounded-lg bg-white" />
+            <div class="flex gap-3 text-xs">
+              <a id="pubchemLink" href="#" target="_blank" class="text-blue-600 underline">PubChem ↗</a>
+              <a id="pubchem3dLink" href="#" target="_blank" class="text-blue-600 underline">Interactive 3D ↗</a>
+            </div>
           </div>
 
+          <!-- A-Z Drug Properties + BCS Class -->
           <div class="card p-4 md:col-span-2 space-y-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
@@ -77,22 +93,28 @@
                 <p id="iupacName" class="text-xs text-slate-500 mt-0.5 break-words"></p>
               </div>
               <div class="flex flex-wrap gap-1.5">
-                <span class="badge bg-blue-50 text-blue-700 border border-blue-200">PubChem Live</span>
+                <span id="bcsBadge" class="badge bg-purple-50 text-purple-800 border border-purple-200">BCS Class: —</span>
+                <span class="badge bg-blue-50 text-blue-700 border border-blue-200">Live PubChem</span>
                 <span id="fdaBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">openFDA Live</span>
               </div>
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Formula</div><div id="formula" class="font-semibold mt-0.5"></div></div>
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Mol. Weight</div><div id="mw" class="font-semibold mt-0.5"></div></div>
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">XLogP</div><div id="xlogp" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Molecular Formula</div><div id="formula" class="font-bold text-slate-900 mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Molecular Weight</div><div id="mw" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">XLogP (Lipophilicity)</div><div id="xlogp" class="font-semibold mt-0.5"></div></div>
               <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">TPSA (Å²)</div><div id="tpsa" class="font-semibold mt-0.5"></div></div>
               <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">HBD / HBA</div><div id="hbda" class="font-semibold mt-0.5"></div></div>
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Complexity / Rot.</div><div id="complexity" class="font-semibold mt-0.5"></div></div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="text-slate-500">Complexity / Rotatable</div><div id="complexity" class="font-semibold mt-0.5"></div></div>
+            </div>
+
+            <div class="p-2.5 bg-purple-50/50 rounded-lg border border-purple-100 text-xs">
+              <span class="font-semibold text-purple-900">BCS Assessment:</span>
+              <span id="bcsNote" class="text-purple-800 ml-1"></span>
             </div>
 
             <div class="space-y-1.5 text-xs">
-              <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all"><span class="font-semibold text-slate-600">SMILES:</span> <span id="smiles" class="font-mono"></span></div>
+              <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all"><span class="font-semibold text-slate-600">Canonical SMILES:</span> <span id="smiles" class="font-mono"></span></div>
               <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all"><span class="font-semibold text-slate-600">InChIKey:</span> <span id="inchikey" class="font-mono"></span></div>
             </div>
           </div>
@@ -108,27 +130,27 @@
       </div>
     </section>
 
-    <!-- PAGE 2: HYBRID GNN + MULTI-SOLVENT & CALIBRATION ENGINE -->
+    <!-- PAGE 2: UV & MULTI-SOLVENT (WITH OPTIONAL VERIFIED LITERATURE ANCHOR) -->
     <section id="page2" class="hidden space-y-4">
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Stage 2 — Hybrid GNN λmax &amp; Multi-Solvent Calibration</h2>
-            <p id="activeDrugBanner" class="text-xs text-slate-500">Active API: Acetaminophen (load Stage 1 for live PubChem descriptors)</p>
+            <h2 class="text-base font-bold text-slate-900">Stage 2 — UV Spectrum &amp; Multi-Solvent Planning</h2>
+            <p id="activeDrugBanner" class="text-xs text-slate-500">Active API: Acetaminophen</p>
           </div>
-          <span class="badge bg-amber-50 text-amber-800 border border-amber-200">Hybrid GNN Estimate</span>
+          <span class="badge bg-amber-50 text-amber-800 border border-amber-200">Pre-Validation Screening</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 text-xs">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Primary Solvent</label>
             <select id="solventSelect" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
-              <option value="methanol">Methanol (Polar Protic)</option>
-              <option value="water">Distilled Water (High Polarity)</option>
+              <option value="methanol">Methanol</option>
+              <option value="water">Water</option>
               <option value="ethanol">Ethanol 95%</option>
-              <option value="acetonitrile">Acetonitrile (Aprotic)</option>
-              <option value="hcl">0.1N HCl (Acidic)</option>
-              <option value="buffer">Phosphate Buffer pH 7.4</option>
+              <option value="acetonitrile">Acetonitrile</option>
+              <option value="hcl">0.1N HCl</option>
+              <option value="buffer">Buffer pH 7.4</option>
             </select>
           </div>
           <div>
@@ -140,69 +162,103 @@
             <input id="concMax" type="number" value="20" min="1" step="1" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Path Length b (cm)</label>
+            <label class="block font-semibold text-slate-700 mb-1">Path b (cm)</label>
             <input id="pathLength" type="number" value="1.0" min="0.1" step="0.1" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Verified λmax (opt.)</label>
+            <input id="litLambda" type="number" placeholder="e.g., 243" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Verified Slope (opt.)</label>
+            <input id="litSlope" type="number" step="0.001" placeholder="from IP/paper" onchange="recomputeUV()" class="w-full p-2 border border-slate-300 rounded-lg" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Est. λmax</div><div id="lambdaMaxVal" class="text-lg font-bold mt-0.5">— nm</div></div>
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Solvent Shift</div><div id="shiftNote" class="font-semibold text-indigo-700 mt-1">—</div></div>
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Est. Slope (m)</div><div id="slopeVal" class="text-lg font-bold mt-0.5">—</div></div>
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Ideal R²</div><div id="r2Val" class="text-lg font-bold text-emerald-700 mt-0.5">0.9994</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Active λmax</div><div id="lambdaMaxVal" class="text-lg font-bold mt-0.5">— nm</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Solvent Shift Note</div><div id="shiftNote" class="font-semibold text-indigo-700 mt-1">—</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Baseline Slope Source</div><div id="slopeSource" class="font-semibold mt-1">—</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Active Slope (m)</div><div id="slopeVal" class="text-lg font-bold mt-0.5">—</div></div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="card p-4"><h3 class="text-sm font-bold mb-2">Simulated UV-Vis Spectrum (200–400 nm)</h3><canvas id="spectrumChart" height="220"></canvas></div>
-        <div class="card p-4"><h3 class="text-sm font-bold mb-2">Multi-Solvent Calibration Curves</h3><canvas id="calibChart" height="220"></canvas></div>
+        <div class="card p-4"><h3 class="text-sm font-bold mb-2">UV-Vis Absorption Spectrum (200–400 nm)</h3><canvas id="spectrumChart" height="220"></canvas></div>
+        <div class="card p-4"><h3 class="text-sm font-bold mb-2">Multi-Solvent Calibration Planning Curves</h3><canvas id="calibChart" height="220"></canvas></div>
       </div>
     </section>
 
-    <!-- PAGE 3: BEER-LAMBERT COMPLIANCE & USER X/Y REGRESSION -->
+    <!-- PAGE 3: MULTI-METHOD UV + REFERENCE STD vs SAMPLE X/Y -->
     <section id="page3" class="hidden space-y-4">
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 class="text-base font-bold text-slate-900">Stage 3 — Beer-Lambert Law Acceptability &amp; Lab X/Y Regression</h2>
-            <p class="text-xs text-slate-500">Equation: A = ε · b · c &nbsp;|&nbsp; Optimum UV photometric window: 0.200 – 0.800 AU</p>
+            <h2 class="text-base font-bold text-slate-900">Stage 3 — UV Analytical Methods &amp; Beer-Lambert Validation</h2>
+            <p class="text-xs text-slate-500">Compare your <strong>Reference Standard (X, Y)</strong> directly against your <strong>Sample / Test (X, Y)</strong> — zero fake baselines.</p>
           </div>
           <span id="blVerdictBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Checking...</span>
         </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Select UV Analytical Method</label>
+            <select id="uvMethodSelect" onchange="updateMethodUI()" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
+              <option value="ols">1. Direct Beer-Lambert / OLS Linear Regression</option>
+              <option value="wls">2. Weighted Linear Regression (1/x² WLS)</option>
+              <option value="derivative">3. Zero-Crossing Derivative UV (1st/2nd)</option>
+              <option value="ratio">4. Ratio Spectra Derivative UV</option>
+              <option value="vierordt">5. Vierordt's Simultaneous Equation</option>
+              <option value="qabs">6. Q-Absorbance Ratio (Iso-absorptive)</option>
+              <option value="auc">7. Area Under Curve (AUC)</option>
+              <option value="stdadd">8. Standard Addition Method</option>
+              <option value="poly">9. Polynomial / Quadratic Fit (Diagnostic Only)</option>
+            </select>
+          </div>
+          <div id="methodNoteBox" class="p-2.5 bg-slate-50 rounded-lg border border-slate-200 text-slate-700 flex items-center"></div>
+        </div>
+
         <div id="blChecklist" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="card p-4 space-y-3">
+        <div class="card p-4 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-slate-900">Your Lab Calibration Points (X = Conc. µg/mL, Y = Abs. AU)</h3>
-            <button onclick="loadSampleXY()" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-medium">Load Sample X/Y</button>
+            <h3 class="text-sm font-bold text-slate-900">Reference Standard (X, Y)</h3>
+            <span class="badge bg-slate-100 text-slate-700">Working Standard / Monograph</span>
           </div>
-          <textarea id="xyInput" rows="7" oninput="runRegression()"
-            class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900">2, 0.152
-6, 0.456
-10, 0.761
-14, 1.068
-18, 1.372</textarea>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="runRegression()" class="px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg">Calculate OLS Regression</button>
-            <button onclick="switchTab(4)" class="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg">Proceed to Stage 4 Overlay →</button>
+          <textarea id="refXyInput" rows="5" oninput="runRegression()"
+            class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg">2, 0.145
+6, 0.436
+10, 0.728
+14, 1.019
+18, 1.310</textarea>
+
+          <div class="flex items-center justify-between pt-1">
+            <h3 class="text-sm font-bold text-slate-900">Sample / Test Lab Data (X, Y)</h3>
+            <span class="badge bg-indigo-50 text-indigo-700">Your Lab Results</span>
           </div>
+          <textarea id="xyInput" rows="5" oninput="runRegression()"
+            class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg">2, 0.148
+6, 0.440
+10, 0.735
+14, 1.028
+18, 1.318</textarea>
         </div>
 
         <div class="card p-4 space-y-3">
-          <h3 class="text-sm font-bold text-slate-900">OLS Regression &amp; ICH Q2(R1) Metrics</h3>
+          <h3 class="text-sm font-bold text-slate-900">Sample Regression &amp; ICH Q2(R1) Metrics</h3>
           <div class="grid grid-cols-2 gap-2.5 text-xs">
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Equation</div><div id="eqVal" class="font-mono font-bold text-slate-900 mt-0.5">—</div></div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Sample Equation</div><div id="eqVal" class="font-mono font-bold mt-0.5">—</div></div>
             <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Correlation (R²)</div><div id="r2UserVal" class="text-base font-bold text-emerald-700 mt-0.5">—</div></div>
-            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Slope (m) / Intercept (c)</div><div id="mcVal" class="font-semibold mt-0.5">—</div></div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Std Slope vs Sample Slope</div><div id="mcVal" class="font-semibold mt-0.5">—</div></div>
             <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">LOD / LOQ (µg/mL)</div><div id="lodLoqVal" class="font-semibold mt-0.5">—</div></div>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs border-collapse">
               <thead>
                 <tr class="border-b border-slate-200 text-left text-slate-500">
-                  <th class="py-1.5">X (µg/mL)</th><th class="py-1.5">Y Obs</th><th class="py-1.5">Y Pred</th><th class="py-1.5">Residual</th><th class="py-1.5">Flag</th>
+                  <th class="py-1.5">X</th><th class="py-1.5">Y Obs</th><th class="py-1.5">Y Fit</th><th class="py-1.5">Residual</th><th class="py-1.5">Flag</th>
                 </tr>
               </thead>
               <tbody id="residualTable" class="divide-y divide-slate-100 font-mono"></tbody>
@@ -217,38 +273,35 @@
       </div>
     </section>
 
-    <!-- PAGE 4: OVERLAY COMPARISON & APPLICABILITY DOMAIN -->
+    <!-- PAGE 4: REFERENCE STANDARD vs SAMPLE OVERLAY -->
     <section id="page4" class="hidden space-y-4">
       <div id="oodBanner" class="card p-4 border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h2 class="text-base font-bold text-slate-900">Stage 4 — Standard / Hybrid GNN vs. User Lab X/Y Overlay</h2>
-          <p id="oodText" class="text-xs text-slate-600 mt-0.5">Checking applicability domain...</p>
+          <h2 class="text-base font-bold text-slate-900">Stage 4 — Reference Standard vs. Sample Overlay</h2>
+          <p id="oodText" class="text-xs text-slate-600 mt-0.5">Comparing your Reference Standard curve with your Sample lab curve.</p>
         </div>
         <span id="oodBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">In Domain</span>
       </div>
 
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div class="card p-3"><div class="text-slate-500">Ref Slope (Stage 2)</div><div id="refSlopeOv" class="text-lg font-bold mt-0.5">—</div></div>
-        <div class="card p-3"><div class="text-slate-500">User Slope (Stage 3)</div><div id="userSlopeOv" class="text-lg font-bold text-indigo-700 mt-0.5">—</div></div>
-        <div class="card p-3"><div class="text-slate-500">Mean % Deviation</div><div id="meanDevOv" class="text-lg font-bold mt-0.5">—</div></div>
-        <div class="card p-3"><div class="text-slate-500">Max % Deviation</div><div id="maxDevOv" class="text-lg font-bold mt-0.5">—</div></div>
+        <div class="card p-3"><div class="text-slate-500">Reference Std Slope</div><div id="refSlopeOv" class="text-lg font-bold mt-0.5">—</div></div>
+        <div class="card p-3"><div class="text-slate-500">Sample Test Slope</div><div id="userSlopeOv" class="text-lg font-bold text-indigo-700 mt-0.5">—</div></div>
+        <div class="card p-3"><div class="text-slate-500">Mean % Recovery</div><div id="meanRecOv" class="text-lg font-bold text-emerald-700 mt-0.5">—</div></div>
+        <div class="card p-3"><div class="text-slate-500">Max |% Deviation|</div><div id="maxDevOv" class="text-lg font-bold mt-0.5">—</div></div>
       </div>
 
       <div class="card p-4">
-        <h3 class="text-sm font-bold text-slate-900 mb-2">Overlay Calibration Plot (Baseline vs. Lab Regression &amp; Observed Points)</h3>
+        <h3 class="text-sm font-bold text-slate-900 mb-2">Overlay Plot (Reference Standard vs Sample Fit &amp; Points)</h3>
         <canvas id="overlayChart" height="220"></canvas>
       </div>
 
       <div class="card p-4 space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-slate-900">Point-by-Point Deviation Table</h3>
-          <button onclick="switchTab(5)" class="px-4 py-1.5 bg-slate-900 text-white text-xs font-semibold rounded-lg">Proceed to Stage 5 Excel Export →</button>
-        </div>
+        <h3 class="text-sm font-bold text-slate-900">Point-by-Point Recovery &amp; Deviation Table</h3>
         <div class="overflow-x-auto">
           <table class="w-full text-xs border-collapse">
             <thead>
               <tr class="border-b border-slate-200 text-left text-slate-500">
-                <th class="py-1.5">Conc. X (µg/mL)</th><th class="py-1.5">Baseline Ref Y</th><th class="py-1.5">User Obs Y</th><th class="py-1.5">User Fit Y</th><th class="py-1.5">% Dev vs Ref</th>
+                <th class="py-1.5">Conc. X (µg/mL)</th><th class="py-1.5">Ref Std Fit Y</th><th class="py-1.5">Sample Obs Y</th><th class="py-1.5">% Recovery</th><th class="py-1.5">% Dev</th>
               </tr>
             </thead>
             <tbody id="overlayTable" class="divide-y divide-slate-100 font-mono"></tbody>
@@ -257,77 +310,85 @@
       </div>
     </section>
 
-    <!-- PAGE 5: 1-CLICK EXCEL EXPORT & REPRODUCIBILITY SNAPSHOT -->
-    <section id="page5" class="space-y-4">
+    <!-- PAGE 5: CLEAN DOWNLOADS (EXCEL + GRAPH IMAGES ONLY — NO CODE BOX) -->
+    <section id="page5" class="hidden space-y-4">
       <div class="card p-5 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">Stage 5 — 1-Click Excel Audit Export &amp; Reproducibility Snapshot</h2>
-            <p class="text-xs text-slate-500">Exports a 4-sheet `.xlsx` workbook with provenance tags, calibration curves, OLS/ICH Q2 metrics, and overlay deviations.</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button onclick="exportAuditExcel()" class="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg">
-              Download Excel (.xlsx)
-            </button>
-            <button onclick="copySnapshot()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-lg">
-              Copy JSON Snapshot
-            </button>
-          </div>
-        </div>
-        <p id="exportMsg" class="text-xs text-emerald-700 font-medium"></p>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
-            <div class="font-bold text-slate-800">Workbook Sheets Included</div>
-            <ul class="list-disc list-inside text-slate-600 space-y-0.5">
-              <li><code>Summary_Provenance</code> — API, SMILES, InChIKey, Live Source Tags</li>
-              <li><code>Baseline_Calibration</code> — Stage 2 Multi-Solvent Reference</li>
-              <li><code>Lab_Regression_Residuals</code> — Stage 3 OLS, R², LOD/LOQ, Flags</li>
-              <li><code>Overlay_Comparison</code> — Stage 4 Baseline vs Lab % Deviation</li>
-            </ul>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200 space-y-1">
-            <div class="font-bold text-slate-800">Governance &amp; Disclaimer</div>
-            <p class="text-slate-600">
-              PubChem &amp; openFDA fields are fetched live; λmax &amp; baseline slopes are Hybrid GNN pre-validation estimates. Always verify final release specs against official IP/BP/USP monographs and lab standards.
-            </p>
-          </div>
-        </div>
-
         <div>
-          <div class="text-xs font-semibold text-slate-700 mb-1.5">Reproducibility Snapshot Preview</div>
-          <pre id="snapshotBox" class="p-3 bg-slate-900 text-slate-100 rounded-lg text-[11px] overflow-x-auto max-h-72"></pre>
+          <h2 class="text-base font-bold text-slate-900">Stage 5 — Export Reports &amp; Graphs</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Download clean Excel data sheets and high-resolution PNG images of your plotted graphs.</p>
         </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 bg-emerald-50/60 border border-emerald-200 rounded-xl space-y-2">
+            <h3 class="text-sm font-bold text-emerald-900">1. Excel Validation Workbook (.xlsx)</h3>
+            <p class="text-xs text-emerald-800">Includes Drug Profile (with BCS &amp; Dosage Form), Active Method, Reference Standard vs Sample Regression, Residuals, and % Recovery table.</p>
+            <button onclick="exportAuditExcel()" class="px-5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg">
+              Download Excel Report (.xlsx)
+            </button>
+          </div>
+
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+            <h3 class="text-sm font-bold text-slate-900">2. Download Plotted Graphs (PNG)</h3>
+            <p class="text-xs text-slate-600">Save individual publication-ready charts straight to your phone or laptop.</p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button onclick="downloadChartPNG('spectrumChart','UV_Spectrum')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Spectrum PNG</button>
+              <button onclick="downloadChartPNG('calibChart','MultiSolvent_Calibration')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Multi-Solvent PNG</button>
+              <button onclick="downloadChartPNG('residualChart','Residuals_Plot')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Residuals PNG</button>
+              <button onclick="downloadChartPNG('overlayChart','Std_vs_Sample_Overlay')" class="px-3 py-2 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold">Overlay PNG</button>
+            </div>
+          </div>
+        </div>
+        <p id="exportMsg" class="text-xs font-semibold text-emerald-700"></p>
       </div>
     </section>
 
   </main>
 
   <script>
-    window.SpectraMindState = {
-      appVersion: 'SpectraMind AI v1.0 (5-Stage Single-HTML MVP)',
-      drug: 'Acetaminophen',
-      cid: null,
-      smiles: 'CC(=O)NC1=CC=C(O)C=C1',
-      inchikey: null,
-      complexity: 148,
-      xlogp: 0.46,
-      mw: 151.16,
-      solvent: 'methanol',
-      lambdaMax: 248,
-      slope: 0.042,
-      calibrationPoints: [],
-      userRegression: null,
-      overlaySummary: null
+    const BCS_MAP = {
+      acetaminophen: { cls: 'Class I (or III depending on protocol)', note: 'High permeability, good aqueous solubility (commonly treated as BCS I).' },
+      paracetamol:   { cls: 'Class I (or III depending on protocol)', note: 'High permeability, good aqueous solubility.' },
+      metformin:     { cls: 'Class III', note: 'High solubility, low permeability.' },
+      guaifenesin:   { cls: 'Class I', note: 'High solubility, high permeability.' },
+      pantoprazole:  { cls: 'Class II / III (salt dependent)', note: 'Acid-labile; maintain alkaline/neutral pH during UV prep.' },
+      losartan:      { cls: 'Class III', note: 'High solubility (potassium salt), low permeability.' },
+      ibuprofen:     { cls: 'Class II', note: 'Low solubility, high permeability.' }
+    };
+
+    const MATRIX_NOTES = {
+      api:     'Pure API Standard: Direct dissolution and dilution in validated solvent. Lowest matrix interference risk.',
+      tablet:  'Tablet / Enteric-Coated: Same λmax as pure API (same solvent/pH), but requires crushing, sonication, 0.45 µm filtration, and blank/excipient interference check.',
+      iv:      'IV Injection / Lyophilized: Same λmax as pure API (same solvent/pH). Minimal insoluble excipients, but verify reconstitution pH, buffer stability, and post-reconstitution window.',
+      capsule: 'Capsule / Suspension: Verify shell/polymer/suspending-agent background absorbance; centrifuge/filter thoroughly.'
+    };
+
+    const METHOD_NOTES = {
+      ols:        'Single API | Standard OLS linear regression (y = mx + c). Best when variance is constant.',
+      wls:        'Single API | Weighted (1/x²) regression for wide concentration ranges with heteroscedasticity.',
+      derivative: 'Matrix Interference | 1st/2nd zero-crossing derivative reduces broad excipient background.',
+      ratio:      'Binary Mixture | Divides mixture spectrum by one component standard before derivative.',
+      vierordt:   'Binary Mixture | Simultaneous equations using two wavelengths & absorptivities.',
+      qabs:       'Binary Mixture | Uses iso-absorptive point + analytical wavelength.',
+      auc:        'Broad/Shifted Peak | Integrates area between λ1 and λ2 instead of single peak height.',
+      stdadd:     'Complex Matrix | Spikes known standard aliquots into sample to correct matrix bias.',
+      poly:       'Diagnostic Only | Detects high-concentration Beer-Lambert curvature (not for assay release).'
     };
 
     const SOLVENTS = {
-      methanol:   { name: 'Methanol', shift: 2,  gain: 1.04, note: 'Mild bathochromic shift (H-bonding)' },
-      water:      { name: 'Water', shift: 0,  gain: 0.96, note: 'Baseline polar protic reference' },
-      ethanol:    { name: 'Ethanol', shift: 3,  gain: 1.06, note: 'Slight red shift vs water' },
-      acetonitrile:{ name: 'Acetonitrile', shift: -3, gain: 1.08, note: 'Mild hypsochromic (aprotic)' },
-      hcl:        { name: '0.1N HCl', shift: -4, gain: 0.92, note: 'Protonation / blue shift risk' },
-      buffer:     { name: 'Buffer pH 7.4', shift: 5, gain: 1.01, note: 'Ionization shift (check pKa)' }
+      methanol:     { name: 'Methanol', shift: 2,  gain: 1.04, note: 'Mild bathochromic shift (H-bonding)' },
+      water:        { name: 'Water', shift: 0,  gain: 0.96, note: 'Baseline polar protic reference' },
+      ethanol:      { name: 'Ethanol', shift: 3,  gain: 1.06, note: 'Slight red shift vs water' },
+      acetonitrile: { name: 'Acetonitrile', shift: -3, gain: 1.08, note: 'Mild hypsochromic (aprotic)' },
+      hcl:          { name: '0.1N HCl', shift: -4, gain: 0.92, note: 'Protonation / blue shift risk' },
+      buffer:       { name: 'Buffer pH 7.4', shift: 5, gain: 1.01, note: 'Ionization shift (check pKa)' }
+    };
+
+    window.SpectraMindState = {
+      drug: 'Acetaminophen', cid: null, formula: 'C8H9NO2', smiles: 'CC(=O)NC1=CC=C(O)C=C1',
+      inchikey: null, complexity: 148, xlogp: 0.46, mw: 151.16, bcsClass: 'Class I',
+      dosageForm: 'api', solvent: 'methanol', lambdaMax: 248, slope: 0.042,
+      uvMethod: 'ols', refReg: null, sampleReg: null, overlaySummary: null,
+      structMode: '2d'
     };
 
     let specChart = null, calChart = null, resChart = null, ovChart = null;
@@ -335,14 +396,35 @@
     function switchTab(n) {
       for (let i = 1; i <= 5; i++) {
         document.getElementById('page' + i).classList.toggle('hidden', i !== n);
-        const btn = document.getElementById('tab' + i);
-        btn.className = 'px-3 py-1.5 rounded-lg whitespace-nowrap ' +
+        document.getElementById('tab' + i).className = 'px-3 py-1.5 rounded-lg whitespace-nowrap ' +
           (i === n ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
       }
       if (n === 2) recomputeUV();
-      if (n === 3) runRegression();
+      if (n === 3) { updateMethodUI(); runRegression(); }
       if (n === 4) renderOverlay();
-      if (n === 5) renderSnapshot();
+    }
+
+    function updateMatrixNote() {
+      const val = document.getElementById('dosageFormSelect').value;
+      window.SpectraMindState.dosageForm = val;
+      document.getElementById('matrixBanner').textContent = MATRIX_NOTES[val];
+    }
+
+    function updateMethodUI() {
+      const val = document.getElementById('uvMethodSelect').value;
+      window.SpectraMindState.uvMethod = val;
+      document.getElementById('methodNoteBox').textContent = METHOD_NOTES[val];
+    }
+
+    function toggleStruct(mode) {
+      const st = window.SpectraMindState;
+      st.structMode = mode;
+      document.getElementById('btn2d').className = 'px-2 py-0.5 text-[11px] rounded font-semibold ' + (mode === '2d' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
+      document.getElementById('btn3d').className = 'px-2 py-0.5 text-[11px] rounded font-semibold ' + (mode === '3d' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
+      if (!st.cid) return;
+      document.getElementById('structImg').src = mode === '2d'
+        ? `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${st.cid}/PNG?image_size=300x300`
+        : `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${st.cid}/PNG?record_type=3d&image_size=300x300`;
     }
 
     function quickSearch(name) {
@@ -363,13 +445,18 @@
         const p = (await pcRes.json()).PropertyTable.Properties[0];
         const cid = p.CID;
 
-        window.SpectraMindState.drug = name;
-        window.SpectraMindState.cid = cid;
-        window.SpectraMindState.smiles = p.CanonicalSMILES || '';
-        window.SpectraMindState.inchikey = p.InChIKey || null;
-        window.SpectraMindState.complexity = Number(p.Complexity) || 180;
-        window.SpectraMindState.xlogp = Number(p.XLogP) || 1.0;
-        window.SpectraMindState.mw = Number(p.MolecularWeight) || 200;
+        const key = name.toLowerCase();
+        const bcs = BCS_MAP[key] || {
+          cls: (Number(p.XLogP) <= 2 ? 'Heuristic: Class I/III' : 'Heuristic: Class II/IV'),
+          note: 'Estimated from XLogP — verify with official BCS literature.'
+        };
+
+        Object.assign(window.SpectraMindState, {
+          drug: name, cid, formula: p.MolecularFormula || '—',
+          smiles: p.CanonicalSMILES || '', inchikey: p.InChIKey || '—',
+          complexity: Number(p.Complexity) || 180, xlogp: Number(p.XLogP) || 1.0,
+          mw: Number(p.MolecularWeight) || 200, bcsClass: bcs.cls
+        });
 
         document.getElementById('drugTitle').textContent = name;
         document.getElementById('iupacName').textContent = p.IUPACName || '—';
@@ -381,8 +468,11 @@
         document.getElementById('complexity').textContent = `${p.Complexity ?? '—'} / ${p.RotatableBondCount ?? '—'}`;
         document.getElementById('smiles').textContent = p.CanonicalSMILES || '—';
         document.getElementById('inchikey').textContent = p.InChIKey || '—';
-        document.getElementById('structImg').src = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/PNG?image_size=300x300`;
+        document.getElementById('bcsBadge').textContent = `BCS: ${bcs.cls}`;
+        document.getElementById('bcsNote').textContent = bcs.note;
         document.getElementById('pubchemLink').href = `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}`;
+        document.getElementById('pubchem3dLink').href = `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}#section=3D-Conformer`;
+        toggleStruct(window.SpectraMindState.structMode || '2d');
 
         const fdaBox = document.getElementById('fdaContent');
         try {
@@ -392,7 +482,7 @@
             fdaBox.innerHTML = `
               <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="font-semibold text-slate-500">Brand / Generic</div><div class="mt-0.5">${(ofda.brand_name || ['—']).slice(0,2).join(', ')} / ${(ofda.generic_name || [name]).join(', ')}</div></div>
               <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100"><div class="font-semibold text-slate-500">Route</div><div class="mt-0.5">${(ofda.route || ['—']).join(', ')}</div></div>
-              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100 sm:col-span-2"><div class="font-semibold text-slate-500">Class</div><div class="mt-0.5">${(ofda.pharm_class_epc || ofda.pharm_class_moa || ['Not listed']).join('; ')}</div></div>`;
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100 sm:col-span-2"><div class="font-semibold text-slate-500">Pharmacologic Class</div><div class="mt-0.5">${(ofda.pharm_class_epc || ofda.pharm_class_moa || ['Not listed']).join('; ')}</div></div>`;
           } else {
             fdaBox.innerHTML = '<div class="text-slate-500 sm:col-span-2">No exact openFDA label match.</div>';
           }
@@ -401,11 +491,10 @@
         }
 
         document.getElementById('results').classList.remove('hidden');
-        document.getElementById('activeDrugBanner').textContent = `Active API: ${name} (CID ${cid} • MW ${window.SpectraMindState.mw})`;
+        document.getElementById('activeDrugBanner').textContent = `Active API: ${name} (CID ${cid} • ${bcs.cls})`;
         status.textContent = `Loaded live data for "${name}" (CID: ${cid}).`;
         status.className = 'text-xs mt-2 text-emerald-700';
         recomputeUV();
-        renderSnapshot();
       } catch (e) {
         status.textContent = e.message;
         status.className = 'text-xs mt-2 text-red-600';
@@ -420,34 +509,29 @@
       const cMax = Math.max(cMin + 1, Number(document.getElementById('concMax').value) || 20);
       const b = Math.max(0.1, Number(document.getElementById('pathLength').value) || 1.0);
 
-      const smiles = st.smiles || '';
-      const ringBoost = (smiles.match(/c|n|o|s/gi) || []).length * 1.4;
-      const baseLambda = 225 + Math.min(85, ringBoost + (st.complexity % 35));
-      const lambdaMax = Math.round(baseLambda + sol.shift);
-      const slope = Number((0.036 * sol.gain * b).toFixed(4));
+      const litLam = Number(document.getElementById('litLambda').value);
+      const litSlp = Number(document.getElementById('litSlope').value);
 
-      st.solvent = solKey;
-      st.lambdaMax = lambdaMax;
-      st.slope = slope;
+      const ringBoost = ((st.smiles || '').match(/c|n|o|s/gi) || []).length * 1.4;
+      const estLambda = Math.round(225 + Math.min(85, ringBoost + (st.complexity % 35)) + sol.shift);
+      const lambdaMax = litLam > 180 ? litLam : estLambda;
+      const slope = litSlp > 0 ? litSlp : Number((0.036 * sol.gain * b).toFixed(4));
 
+      st.solvent = solKey; st.lambdaMax = lambdaMax; st.slope = slope;
       document.getElementById('lambdaMaxVal').textContent = `${lambdaMax} nm`;
       document.getElementById('shiftNote').textContent = sol.note;
+      document.getElementById('slopeSource').textContent = litSlp > 0 ? 'User Verified Lit/IP' : 'Pre-Validation Proxy';
       document.getElementById('slopeVal').textContent = slope;
 
       const wl = [], abs = [], midC = (cMin + cMax) / 2;
       for (let w = 200; w <= 400; w += 5) {
         wl.push(w);
-        const peak = Math.exp(-Math.pow((w - lambdaMax) / 18, 2)) * (slope * midC);
-        const secondary = Math.exp(-Math.pow((w - (lambdaMax - 32)) / 12, 2)) * (slope * midC * 0.35);
-        abs.push(Number((peak + secondary).toFixed(3)));
+        abs.push(Number((Math.exp(-Math.pow((w - lambdaMax) / 18, 2)) * (slope * midC)).toFixed(3)));
       }
-
       const concs = Array.from({ length: 6 }, (_, i) => Number((cMin + ((cMax - cMin) * i) / 5).toFixed(2)));
-      st.calibrationPoints = concs.map(c => ({ concentration_ug_ml: c, reference_abs_au: Number((slope * c).toFixed(3)) }));
-
       const datasets = Object.entries(SOLVENTS).map(([k, info], idx) => {
         const palette = ['#0f172a', '#2563eb', '#059669', '#d97706', '#dc2626', '#7c3aed'];
-        const s = 0.036 * info.gain * b;
+        const s = (litSlp > 0 ? litSlp * (info.gain / sol.gain) : 0.036 * info.gain * b);
         return {
           label: info.name + (k === solKey ? ' ★' : ''),
           data: concs.map(c => Number((s * c).toFixed(3))),
@@ -474,41 +558,22 @@
       });
     }
 
-    function loadSampleXY() {
-      const m = window.SpectraMindState.slope || 0.042;
-      const pts = [2, 6, 10, 14, 18].map(x => `${x}, ${(m * x * 1.15 + (Math.random() - 0.5) * 0.01).toFixed(3)}`);
-      document.getElementById('xyInput').value = pts.join('\n');
-      runRegression();
-    }
-
     function parseXY(text) {
-      return text.split(/\r?\n/)
-        .map(line => line.trim())
-        .filter(Boolean)
-        .map(line => {
-          const parts = line.split(/[\s,;\t]+/).map(Number);
-          return (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) ? { x: parts[0], y: parts[1] } : null;
-        })
-        .filter(Boolean);
+      return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+        const parts = l.split(/[\s,;\t]+/).map(Number);
+        return (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) ? { x: parts[0], y: parts[1] } : null;
+      }).filter(Boolean);
     }
 
-    function runRegression() {
-      const pts = parseXY(document.getElementById('xyInput').value);
-      const tbody = document.getElementById('residualTable');
-      if (pts.length < 2) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-2 text-red-600">Enter at least 2 valid X, Y pairs.</td></tr>';
-        return;
-      }
-
+    function fitOLS(pts) {
       const n = pts.length;
-      const sumX = pts.reduce((a, p) => a + p.x, 0), sumY = pts.reduce((a, p) => a + p.y, 0);
-      const meanX = sumX / n, meanY = sumY / n;
-
+      if (n < 2) return null;
+      const meanX = pts.reduce((a, p) => a + p.x, 0) / n;
+      const meanY = pts.reduce((a, p) => a + p.y, 0) / n;
       let num = 0, den = 0;
       for (const p of pts) { num += (p.x - meanX) * (p.y - meanY); den += Math.pow(p.x - meanX, 2); }
       const slope = den === 0 ? 0 : num / den;
       const intercept = meanY - slope * meanX;
-
       let ssRes = 0, ssTot = 0;
       const rows = pts.map(p => {
         const yPred = slope * p.x + intercept;
@@ -516,232 +581,138 @@
         ssRes += res * res; ssTot += Math.pow(p.y - meanY, 2);
         return { x: p.x, y: p.y, yPred, res };
       });
-
       const r2 = ssTot === 0 ? 1 : Math.max(0, 1 - ssRes / ssTot);
       const sy = n > 2 ? Math.sqrt(ssRes / (n - 2)) : 0;
       const lod = slope !== 0 ? (3.3 * sy) / Math.abs(slope) : 0;
       const loq = slope !== 0 ? (10 * sy) / Math.abs(slope) : 0;
+      return { pts, slope, intercept, r2, sy, lod, loq, rows };
+    }
 
-      const maxY = Math.max(...pts.map(p => p.y)), minY = Math.min(...pts.map(p => p.y));
-      const linearOk = r2 >= 0.995;
+    function runRegression() {
+      const refFit = fitOLS(parseXY(document.getElementById('refXyInput').value));
+      const smpFit = fitOLS(parseXY(document.getElementById('xyInput').value));
+      const tbody = document.getElementById('residualTable');
+      if (!smpFit) { tbody.innerHTML = '<tr><td colspan="5" class="py-2 text-red-600">Enter ≥2 valid Sample X, Y pairs.</td></tr>'; return; }
 
+      const maxY = Math.max(...smpFit.pts.map(p => p.y));
+      const minY = Math.min(...smpFit.pts.map(p => p.y));
+      const linearOk = smpFit.r2 >= 0.995;
       const badge = document.getElementById('blVerdictBadge');
-      if (linearOk && maxY <= 1.2) {
-        badge.textContent = 'Acceptable (Linear)';
-        badge.className = 'badge bg-emerald-50 text-emerald-700 border border-emerald-200';
-      } else if (maxY > 1.2) {
-        badge.textContent = 'Deviation Risk (>1.2 AU)';
-        badge.className = 'badge bg-amber-50 text-amber-800 border border-amber-200';
-      } else {
-        badge.textContent = 'Check Linearity';
-        badge.className = 'badge bg-rose-50 text-rose-700 border border-rose-200';
-      }
+      badge.textContent = (linearOk && maxY <= 1.2) ? 'Acceptable (Linear)' : (maxY > 1.2 ? 'Deviation Risk (>1.2 AU)' : 'Check Linearity');
+      badge.className = 'badge ' + ((linearOk && maxY <= 1.2) ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-800 border border-amber-200');
 
       document.getElementById('blChecklist').innerHTML = `
-        <div class="p-2.5 rounded-lg border ${linearOk ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/60 border-amber-200'}"><div class="font-semibold">1. Linearity (R² ≥ 0.995)</div><div class="mt-0.5">${linearOk ? 'PASS' : 'WARN'} — R² = ${r2.toFixed(5)}</div></div>
-        <div class="p-2.5 rounded-lg border ${maxY <= 1.0 ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/60 border-amber-200'}"><div class="font-semibold">2. Photometric Range</div><div class="mt-0.5">${minY.toFixed(3)} – ${maxY.toFixed(3)} AU ${maxY > 1.0 ? '(Verify stray light)' : '(In range)'}</div></div>
-        <div class="p-2.5 rounded-lg border bg-slate-50 border-slate-200"><div class="font-semibold">3. Beer-Lambert Notes</div><div class="mt-0.5">Avoid H-bonding/pH shifts &amp; aggregation</div></div>`;
+        <div class="p-2.5 rounded-lg border ${linearOk ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/60 border-amber-200'}"><div class="font-semibold">1. Linearity (R² ≥ 0.995)</div><div>${linearOk ? 'PASS' : 'WARN'} — R² = ${smpFit.r2.toFixed(5)}</div></div>
+        <div class="p-2.5 rounded-lg border ${maxY <= 1.0 ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/60 border-amber-200'}"><div class="font-semibold">2. Photometric Range</div><div>${minY.toFixed(3)} – ${maxY.toFixed(3)} AU</div></div>
+        <div class="p-2.5 rounded-lg border bg-slate-50 border-slate-200"><div class="font-semibold">3. Active Method</div><div>${window.SpectraMindState.uvMethod.toUpperCase()}</div></div>`;
 
-      document.getElementById('eqVal').textContent = `y = ${slope.toFixed(4)}x ${intercept >= 0 ? '+' : '-'} ${Math.abs(intercept).toFixed(4)}`;
-      document.getElementById('r2UserVal').textContent = r2.toFixed(5);
-      document.getElementById('mcVal').textContent = `${slope.toFixed(4)} / ${intercept.toFixed(4)}`;
-      document.getElementById('lodLoqVal').textContent = `${lod.toFixed(2)} / ${loq.toFixed(2)} µg/mL`;
+      document.getElementById('eqVal').textContent = `y = ${smpFit.slope.toFixed(4)}x ${smpFit.intercept >= 0 ? '+' : '-'} ${Math.abs(smpFit.intercept).toFixed(4)}`;
+      document.getElementById('r2UserVal').textContent = smpFit.r2.toFixed(5);
+      document.getElementById('mcVal').textContent = `${refFit ? refFit.slope.toFixed(4) : '—'} vs ${smpFit.slope.toFixed(4)}`;
+      document.getElementById('lodLoqVal').textContent = `${smpFit.lod.toFixed(2)} / ${smpFit.loq.toFixed(2)} µg/mL`;
 
-      const threshold = Math.max(0.02, 2.5 * sy);
-      const flaggedRows = rows.map(r => ({ ...r, flag: Math.abs(r.res) > threshold ? 'Outlier' : 'OK' }));
-      tbody.innerHTML = flaggedRows.map(r => `
-        <tr>
-          <td class="py-1">${r.x}</td>
-          <td>${r.y.toFixed(3)}</td>
-          <td>${r.yPred.toFixed(3)}</td>
-          <td>${r.res >= 0 ? '+' : ''}${r.res.toFixed(4)}</td>
-          <td>${r.flag === 'Outlier' ? '<span class="text-rose-600 font-semibold">Outlier</span>' : '<span class="text-emerald-700">OK</span>'}</td>
-        </tr>`).join('');
+      const threshold = Math.max(0.02, 2.5 * smpFit.sy);
+      smpFit.rows = smpFit.rows.map(r => ({ ...r, flag: Math.abs(r.res) > threshold ? 'Outlier' : 'OK' }));
+      tbody.innerHTML = smpFit.rows.map(r => `<tr><td class="py-1">${r.x}</td><td>${r.y.toFixed(3)}</td><td>${r.yPred.toFixed(3)}</td><td>${r.res >= 0 ? '+' : ''}${r.res.toFixed(4)}</td><td>${r.flag === 'Outlier' ? '<span class="text-rose-600 font-semibold">Outlier</span>' : '<span class="text-emerald-700">OK</span>'}</td></tr>`).join('');
 
-      window.SpectraMindState.userRegression = { points: pts, slope, intercept, r2, sy, lod, loq, verdict: badge.textContent, rows: flaggedRows };
+      window.SpectraMindState.refReg = refFit;
+      window.SpectraMindState.sampleReg = smpFit;
 
       if (resChart) resChart.destroy();
       resChart = new Chart(document.getElementById('residualChart'), {
         type: 'bar',
-        data: { labels: rows.map(r => `${r.x} µg/mL`), datasets: [{ label: 'Residuals (Y Obs - Y Pred)', data: rows.map(r => Number(r.res.toFixed(4))), backgroundColor: '#2563eb' }] },
+        data: { labels: smpFit.rows.map(r => `${r.x} µg/mL`), datasets: [{ label: 'Residuals (AU)', data: smpFit.rows.map(r => Number(r.res.toFixed(4))), backgroundColor: '#2563eb' }] },
         options: { responsive: true, scales: { y: { title: { display: true, text: 'Residual (AU)' } } } }
       });
     }
 
     function renderOverlay() {
       const st = window.SpectraMindState;
-      const reg = st.userRegression;
-      if (!reg || !reg.points.length) return;
+      if (!st.refReg || !st.sampleReg) runRegression();
+      const ref = st.refReg, smp = st.sampleReg;
+      if (!ref || !smp) return;
 
-      const inDomain = st.mw <= 900 && st.xlogp >= -4 && st.xlogp <= 8;
-      const banner = document.getElementById('oodBanner');
-      const badge = document.getElementById('oodBadge');
-      const text = document.getElementById('oodText');
-      if (inDomain) {
-        banner.className = 'card p-4 border-l-4 border-l-emerald-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
-        badge.textContent = 'In Applicability Domain';
-        badge.className = 'badge bg-emerald-50 text-emerald-700 border border-emerald-200';
-        text.textContent = `${st.drug} (MW ${st.mw}, XLogP ${st.xlogp}) is inside typical small-molecule UV validation space.`;
-      } else {
-        banner.className = 'card p-4 border-l-4 border-l-amber-500 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
-        badge.textContent = 'OOD Warning';
-        badge.className = 'badge bg-amber-50 text-amber-800 border border-amber-200';
-        text.textContent = `Out-of-domain caution: ${st.drug} (MW ${st.mw}) may require empirical reference calibration.`;
-      }
-
-      const refSlope = st.slope || 0.042;
-      const rows = reg.points.map(p => {
-        const refY = refSlope * p.x;
-        const fitY = reg.slope * p.x + reg.intercept;
-        const pctDev = refY !== 0 ? ((p.y - refY) / refY) * 100 : 0;
-        return { x: p.x, refY, y: p.y, fitY, pctDev };
+      const rows = smp.pts.map(p => {
+        const refY = ref.slope * p.x + ref.intercept;
+        const recovery = refY !== 0 ? (p.y / refY) * 100 : 0;
+        const pctDev = recovery - 100;
+        return { x: p.x, refY, obsY: p.y, fitY: smp.slope * p.x + smp.intercept, recovery, pctDev };
       });
-
-      const meanDev = rows.reduce((a, r) => a + Math.abs(r.pctDev), 0) / rows.length;
+      const meanRec = rows.reduce((a, r) => a + r.recovery, 0) / rows.length;
       const maxDev = Math.max(...rows.map(r => Math.abs(r.pctDev)));
 
-      document.getElementById('refSlopeOv').textContent = refSlope.toFixed(4);
-      document.getElementById('userSlopeOv').textContent = reg.slope.toFixed(4);
-      document.getElementById('meanDevOv').textContent = `${meanDev.toFixed(1)}%`;
+      document.getElementById('refSlopeOv').textContent = ref.slope.toFixed(4);
+      document.getElementById('userSlopeOv').textContent = smp.slope.toFixed(4);
+      document.getElementById('meanRecOv').textContent = `${meanRec.toFixed(1)}%`;
       document.getElementById('maxDevOv').textContent = `${maxDev.toFixed(1)}%`;
 
       document.getElementById('overlayTable').innerHTML = rows.map(r => `
-        <tr>
-          <td class="py-1">${r.x}</td>
-          <td>${r.refY.toFixed(3)}</td>
-          <td>${r.y.toFixed(3)}</td>
-          <td>${r.fitY.toFixed(3)}</td>
-          <td class="${Math.abs(r.pctDev) > 25 ? 'text-amber-700 font-semibold' : 'text-emerald-700'}">${r.pctDev >= 0 ? '+' : ''}${r.pctDev.toFixed(1)}%</td>
-        </tr>`).join('');
+        <tr><td class="py-1">${r.x}</td><td>${r.refY.toFixed(3)}</td><td>${r.obsY.toFixed(3)}</td>
+        <td class="${r.recovery >= 98 && r.recovery <= 102 ? 'text-emerald-700 font-semibold' : 'text-amber-700'}">${r.recovery.toFixed(1)}%</td>
+        <td>${r.pctDev >= 0 ? '+' : ''}${r.pctDev.toFixed(1)}%</td></tr>`).join('');
 
-      st.overlaySummary = { refSlope, userSlope: reg.slope, meanDev, maxDev, rows, inDomain };
+      st.overlaySummary = { meanRec, maxDev, rows };
 
-      const xs = rows.map(r => r.x);
       if (ovChart) ovChart.destroy();
       ovChart = new Chart(document.getElementById('overlayChart'), {
         type: 'line',
         data: {
-          labels: xs,
+          labels: rows.map(r => r.x),
           datasets: [
-            { label: 'Baseline Ref (Stage 2)', data: rows.map(r => Number(r.refY.toFixed(3))), borderColor: '#64748b', borderDash: [6, 4], tension: 0.1 },
-            { label: 'User OLS Fit (Stage 3)', data: rows.map(r => Number(r.fitY.toFixed(3))), borderColor: '#4f46e5', borderWidth: 2.5, tension: 0.1 },
-            { label: 'User Obs Points', data: rows.map(r => Number(r.y.toFixed(3))), borderColor: '#059669', backgroundColor: '#059669', showLine: false, pointRadius: 5 }
+            { label: 'Reference Standard Fit', data: rows.map(r => Number(r.refY.toFixed(3))), borderColor: '#64748b', borderDash: [6, 4], tension: 0.1 },
+            { label: 'Sample / Test Fit', data: rows.map(r => Number(r.fitY.toFixed(3))), borderColor: '#4f46e5', borderWidth: 2.5, tension: 0.1 },
+            { label: 'Sample Observed', data: rows.map(r => Number(r.obsY.toFixed(3))), borderColor: '#059669', backgroundColor: '#059669', showLine: false, pointRadius: 5 }
           ]
         },
         options: { responsive: true, scales: { x: { title: { display: true, text: 'Concentration (µg/mL)' } }, y: { title: { display: true, text: 'Absorbance (AU)' } } } }
       });
     }
 
-    function buildSnapshotObj() {
-      const st = window.SpectraMindState;
-      const reg = st.userRegression || {};
-      const ov = st.overlaySummary || {};
-      return {
-        app: st.appVersion,
-        exported_at_ist: new Date().toISOString(),
-        drug: st.drug,
-        pubchem_cid: st.cid,
-        inchikey: st.inchikey,
-        smiles: st.smiles,
-        descriptors: { mw: st.mw, xlogp: st.xlogp, complexity: st.complexity },
-        provenance: {
-          molecule_properties: 'Live PubChem REST API',
-          regulatory_class: 'Live openFDA Drug Label API',
-          uv_baseline: 'Hybrid GNN Proxy + Solvent Shift Rule (Pre-Validation)',
-          calibration_regression: 'User Lab X/Y OLS + ICH Q2(R1) Sanity Check'
-        },
-        uv_config: { solvent: st.solvent, estimated_lambda_max_nm: st.lambdaMax, baseline_slope: st.slope },
-        regression_metrics: {
-          r2: reg.r2 ?? null,
-          slope: reg.slope ?? null,
-          intercept: reg.intercept ?? null,
-          lod_ug_ml: reg.lod ?? null,
-          loq_ug_ml: reg.loq ?? null,
-          beer_lambert_verdict: reg.verdict ?? null
-        },
-        overlay_summary: {
-          in_applicability_domain: ov.inDomain ?? null,
-          mean_abs_pct_deviation: ov.meanDev ?? null,
-          max_abs_pct_deviation: ov.maxDev ?? null
-        }
-      };
-    }
-
-    function renderSnapshot() {
-      document.getElementById('snapshotBox').textContent = JSON.stringify(buildSnapshotObj(), null, 2);
-    }
-
-    async function copySnapshot() {
-      const text = JSON.stringify(buildSnapshotObj(), null, 2);
-      try {
-        await navigator.clipboard.writeText(text);
-        document.getElementById('exportMsg').textContent = 'Snapshot JSON copied to clipboard.';
-      } catch {
-        document.getElementById('exportMsg').textContent = 'Clipboard blocked — copy directly from the preview box below.';
-      }
+    function downloadChartPNG(canvasId, suffix) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const link = document.createElement('a');
+      const safeName = (window.SpectraMindState.drug || 'Drug').replace(/[^a-zA-Z0-9_-]/g, '_');
+      link.download = `SpectraMind_${safeName}_${suffix}.png`;
+      link.href = canvas.toDataURL('image/png', 1.0);
+      link.click();
+      document.getElementById('exportMsg').textContent = `Downloaded ${link.download}`;
     }
 
     function exportAuditExcel() {
       renderOverlay();
       const st = window.SpectraMindState;
-      const reg = st.userRegression || { rows: [] };
-      const ov = st.overlaySummary || { rows: [] };
-      const snap = buildSnapshotObj();
-
       const wb = XLSX.utils.book_new();
-
-      const summaryRows = [
-        { Field: 'App Version', Value: snap.app, Source: 'App Metadata' },
-        { Field: 'Exported (UTC)', Value: snap.exported_at_ist, Source: 'Browser Clock' },
-        { Field: 'Drug Name', Value: st.drug, Source: 'User Query' },
-        { Field: 'PubChem CID', Value: st.cid ?? 'N/A', Source: 'Live PubChem' },
-        { Field: 'InChIKey', Value: st.inchikey ?? 'N/A', Source: 'Live PubChem' },
-        { Field: 'SMILES', Value: st.smiles, Source: 'Live PubChem' },
-        { Field: 'MW (g/mol)', Value: st.mw, Source: 'Live PubChem' },
-        { Field: 'XLogP', Value: st.xlogp, Source: 'Live PubChem' },
-        { Field: 'Solvent', Value: st.solvent, Source: 'Stage 2 Input' },
-        { Field: 'Est. Lambda Max (nm)', Value: st.lambdaMax, Source: 'Hybrid GNN Estimate' },
-        { Field: 'Beer-Lambert Verdict', Value: reg.verdict ?? 'N/A', Source: 'Stage 3 Check' },
-        { Field: 'User R2', Value: reg.r2 ?? 'N/A', Source: 'Stage 3 OLS' },
-        { Field: 'LOD (ug/mL)', Value: reg.lod ?? 'N/A', Source: 'Stage 3 ICH Q2' },
-        { Field: 'LOQ (ug/mL)', Value: reg.loq ?? 'N/A', Source: 'Stage 3 ICH Q2' },
-        { Field: 'Applicability Domain', Value: ov.inDomain ? 'In Domain' : 'OOD Caution', Source: 'Stage 4 Check' },
-        { Field: 'Mean % Deviation', Value: ov.meanDev ?? 'N/A', Source: 'Stage 4 Overlay' }
+      const summary = [
+        { Field: 'Drug Name', Value: st.drug },
+        { Field: 'Formula', Value: st.formula },
+        { Field: 'MW (g/mol)', Value: st.mw },
+        { Field: 'BCS Class', Value: st.bcsClass },
+        { Field: 'Dosage Form / Matrix', Value: st.dosageForm },
+        { Field: 'SMILES', Value: st.smiles },
+        { Field: 'InChIKey', Value: st.inchikey },
+        { Field: 'Solvent', Value: st.solvent },
+        { Field: 'Active Lambda Max (nm)', Value: st.lambdaMax },
+        { Field: 'UV Method Selected', Value: st.uvMethod.toUpperCase() },
+        { Field: 'Reference Std Slope', Value: st.refReg?.slope?.toFixed(4) ?? 'N/A' },
+        { Field: 'Sample Test Slope', Value: st.sampleReg?.slope?.toFixed(4) ?? 'N/A' },
+        { Field: 'Sample R2', Value: st.sampleReg?.r2?.toFixed(5) ?? 'N/A' },
+        { Field: 'Mean % Recovery', Value: st.overlaySummary?.meanRec?.toFixed(2) ?? 'N/A' }
       ];
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Summary_Provenance');
-
-      const baseRows = (st.calibrationPoints || []).length
-        ? st.calibrationPoints
-        : [{ concentration_ug_ml: 0, reference_abs_au: 0 }];
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(baseRows), 'Baseline_Calibration');
-
-      const regRows = (reg.rows || []).map(r => ({
-        conc_ug_ml: r.x,
-        obs_abs_au: Number(r.y.toFixed(4)),
-        pred_abs_au: Number(r.yPred.toFixed(4)),
-        residual_au: Number(r.res.toFixed(4)),
-        flag: r.flag
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(regRows), 'Lab_Regression_Residuals');
-
-      const ovRows = (ov.rows || []).map(r => ({
-        conc_ug_ml: r.x,
-        baseline_ref_au: Number(r.refY.toFixed(4)),
-        user_obs_au: Number(r.y.toFixed(4)),
-        user_fit_au: Number(r.fitY.toFixed(4)),
-        pct_deviation_vs_ref: Number(r.pctDev.toFixed(2))
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(ovRows), 'Overlay_Comparison');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), 'Drug_Method_Summary');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(st.sampleReg?.rows || []), 'Sample_Residuals');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(st.overlaySummary?.rows || []), 'Std_vs_Sample_Recovery');
 
       const safeName = (st.drug || 'Drug').replace(/[^a-zA-Z0-9_-]/g, '_');
-      XLSX.writeFile(wb, `SpectraMind_Audit_${safeName}.xlsx`);
-      document.getElementById('exportMsg').textContent = `Downloaded SpectraMind_Audit_${safeName}.xlsx (4 sheets).`;
+      XLSX.writeFile(wb, `SpectraMind_Validation_${safeName}.xlsx`);
+      document.getElementById('exportMsg').textContent = `Downloaded SpectraMind_Validation_${safeName}.xlsx`;
     }
 
+    updateMatrixNote();
+    updateMethodUI();
     recomputeUV();
     runRegression();
     renderOverlay();
-    renderSnapshot();
   </script>
 </body>
 </html>
