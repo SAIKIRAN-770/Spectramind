@@ -1,1 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpectraMind AI — Live UV Analytical Validation Workbench</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+    .card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+    .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; display: inline-flex; align-items: center; gap: 4px; }
+  </style>
+</head>
+<body class="min-h-screen pb-12">
 
+  <!-- Clean White Stacked Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-2">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-bold text-slate-900 tracking-tight">SpectraMind AI</h1>
+          <p class="text-xs text-slate-500">Live Hybrid GNN &amp; UV Analytical Method Validation</p>
+        </div>
+        <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Stage 1: Live API Ready</span>
+      </div>
+      <!-- Stacked Nav -->
+      <nav class="flex gap-2 overflow-x-auto pb-1 text-xs font-medium">
+        <button class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">1. Live Drug Profile</button>
+        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 2">2. UV &amp; Multi-Solvent</button>
+        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 3">3. Beer-Lambert &amp; X/Y</button>
+        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 4">4. Overlay Compare</button>
+        <button class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-500 whitespace-nowrap" title="Stage 5">5. Excel Export</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 mt-5 space-y-4">
+
+    <!-- Search Card -->
+    <section class="card p-4">
+      <label class="block text-sm font-semibold text-slate-800 mb-2">Search Drug Name (e.g., Acetaminophen, Guaifenesin, Metformin, Losartan)</label>
+      <div class="flex flex-col sm:flex-row gap-2">
+        <input id="drugInput" type="text" placeholder="Enter API name..." value="Acetaminophen"
+          class="flex-1 px-3 py-2.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        <button id="searchBtn" onclick="fetchLiveDrugData()"
+          class="px-5 py-2.5 bg-slate-900 text-white text-sm font-semibold rounded-lg hover:bg-slate-800 transition">
+          Fetch Live Data
+        </button>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-2.5 text-xs text-slate-500">
+        <span>Quick try:</span>
+        <button onclick="quickSearch('Acetaminophen')" class="underline hover:text-slate-900">Acetaminophen</button>
+        <button onclick="quickSearch('Guaifenesin')" class="underline hover:text-slate-900">Guaifenesin</button>
+        <button onclick="quickSearch('Metformin')" class="underline hover:text-slate-900">Metformin</button>
+        <button onclick="quickSearch('Losartan')" class="underline hover:text-slate-900">Losartan</button>
+        <button onclick="quickSearch('Ibuprofen')" class="underline hover:text-slate-900">Ibuprofen</button>
+      </div>
+      <p id="statusMsg" class="text-xs mt-2 text-slate-500"></p>
+    </section>
+
+    <!-- Results Container -->
+    <div id="results" class="hidden space-y-4">
+
+      <!-- Top Summary + 2D Structure -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="card p-4 flex flex-col items-center justify-center">
+          <div class="w-full flex justify-between items-center mb-2">
+            <span class="text-xs font-semibold text-slate-600">2D Structure</span>
+            <span class="badge bg-blue-50 text-blue-700 border border-blue-200">Live PubChem</span>
+          </div>
+          <img id="structImg" src="" alt="2D Chemical Structure" class="w-48 h-48 object-contain border border-slate-100 rounded-lg bg-white" />
+          <a id="pubchemLink" href="#" target="_blank" class="mt-2 text-xs text-blue-600 underline">Open in PubChem ↗</a>
+        </div>
+
+        <div class="card p-4 md:col-span-2 space-y-3">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h2 id="drugTitle" class="text-xl font-bold text-slate-900 capitalize"></h2>
+              <p id="iupacName" class="text-xs text-slate-500 mt-0.5 break-words"></p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <span class="badge bg-blue-50 text-blue-700 border border-blue-200">PubChem Live</span>
+              <span id="fdaBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">openFDA Live</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+              <div class="text-slate-500">Molecular Formula</div>
+              <div id="formula" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+              <div class="text-slate-500">Molecular Weight</div>
+              <div id="mw" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+              <div class="text-slate-500">XLogP (Lipophilicity)</div>
+              <div id="xlogp" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+              <div class="text-slate-500">TPSA (Å²)</div>
+              <div id="tpsa" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+              <div class="text-slate-500">H-Bond Donors / Acceptors</div>
+              <div id="hbda" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+              <div class="text-slate-500">Complexity / Rotatable Bonds</div>
+              <div id="complexity" class="font-semibold text-slate-900 mt-0.5"></div>
+            </div>
+          </div>
+
+          <div class="space-y-1.5 text-xs">
+            <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all">
+              <span class="font-semibold text-slate-600">Canonical SMILES:</span> <span id="smiles" class="font-mono text-slate-800"></span>
+            </div>
+            <div class="p-2 bg-slate-50 rounded border border-slate-100 break-all">
+              <span class="font-semibold text-slate-600">InChIKey:</span> <span id="inchikey" class="font-mono text-slate-800"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- openFDA Regulatory / Classification Card -->
+      <section class="card p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold text-slate-900">Regulatory &amp; Pharmacological Classification</h3>
+          <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Live openFDA</span>
+        </div>
+        <div id="fdaContent" class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs text-slate-700"></div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    function quickSearch(name) {
+      document.getElementById('drugInput').value = name;
+      fetchLiveDrugData();
+    }
+
+    async function fetchLiveDrugData() {
+      const name = document.getElementById('drugInput').value.trim();
+      if (!name) return;
+      const status = document.getElementById('statusMsg');
+      const results = document.getElementById('results');
+      status.textContent = 'Connecting to PubChem & openFDA live APIs...';
+      status.className = 'text-xs mt-2 text-blue-600';
+
+      try {
+        // 1. PubChem Live Properties
+        const props = 'MolecularFormula,MolecularWeight,CanonicalSMILES,InChIKey,IUPACName,XLogP,TPSA,HBondDonorCount,HBondAcceptorCount,Complexity,RotatableBondCount';
+        const pcRes = await fetch(`https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/${encodeURIComponent(name)}/property/${props}/JSON`);
+        if (!pcRes.ok) throw new Error('Drug not found on PubChem. Check spelling.');
+        const pcData = await pcRes.json();
+        const p = pcData.PropertyTable.Properties[0];
+        const cid = p.CID;
+
+        document.getElementById('drugTitle').textContent = name;
+        document.getElementById('iupacName').textContent = p.IUPACName || '—';
+        document.getElementById('formula').textContent = p.MolecularFormula || '—';
+        document.getElementById('mw').textContent = p.MolecularWeight ? `${p.MolecularWeight} g/mol` : '—';
+        document.getElementById('xlogp').textContent = (p.XLogP !== undefined) ? p.XLogP : '—';
+        document.getElementById('tpsa').textContent = (p.TPSA !== undefined) ? p.TPSA : '—';
+        document.getElementById('hbda').textContent = `${p.HBondDonorCount ?? '—'} / ${p.HBondAcceptorCount ?? '—'}`;
+        document.getElementById('complexity').textContent = `${p.Complexity ?? '—'} / ${p.RotatableBondCount ?? '—'}`;
+        document.getElementById('smiles').textContent = p.CanonicalSMILES || '—';
+        document.getElementById('inchikey').textContent = p.InChIKey || '—';
+        document.getElementById('structImg').src = `https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/${cid}/PNG?image_size=300x300`;
+        document.getElementById('pubchemLink').href = `https://pubchem.ncbi.nlm.nih.gov/compound/${cid}`;
+
+        // 2. openFDA Live Lookup
+        const fdaBox = document.getElementById('fdaContent');
+        fdaBox.innerHTML = '<div class="text-slate-500">Loading openFDA label data...</div>';
+        try {
+          const fdaRes = await fetch(`https://api.fda.gov/drug/label.json?search=openfda.generic_name:"${encodeURIComponent(name.toUpperCase())}"&limit=1`);
+          if (fdaRes.ok) {
+            const fdaJson = await fdaRes.json();
+            const item = fdaJson.results[0];
+            const ofda = item.openfda || {};
+            fdaBox.innerHTML = `
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                <div class="font-semibold text-slate-500">USFDA Brand / Generic</div>
+                <div class="mt-0.5 text-slate-900">${(ofda.brand_name || ['—']).slice(0,2).join(', ')} / ${(ofda.generic_name || [name]).join(', ')}</div>
+              </div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100">
+                <div class="font-semibold text-slate-500">Route / Dosage Form</div>
+                <div class="mt-0.5 text-slate-900">${(ofda.route || ['—']).join(', ')}</div>
+              </div>
+              <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-100 sm:col-span-2">
+                <div class="font-semibold text-slate-500">Pharmacologic Class (EPC / MoA)</div>
+                <div class="mt-0.5 text-slate-900">${(ofda.pharm_class_epc || ofda.pharm_class_moa || ['Not listed in openFDA summary']).join('; ')}</div>
+              </div>
+            `;
+            document.getElementById('fdaBadge').textContent = 'openFDA Live ✓';
+          } else {
+            fdaBox.innerHTML = '<div class="text-slate-500 sm:col-span-2">No exact openFDA label match for this query name (PubChem profile loaded live).</div>';
+            document.getElementById('fdaBadge').textContent = 'openFDA: No Match';
+          }
+        } catch {
+          fdaBox.innerHTML = '<div class="text-slate-500 sm:col-span-2">openFDA lookup temporarily unavailable.</div>';
+        }
+
+        results.classList.remove('hidden');
+        status.textContent = `Loaded live data for "${name}" (PubChem CID: ${cid}).`;
+        status.className = 'text-xs mt-2 text-emerald-700';
+      } catch (err) {
+        status.textContent = err.message;
+        status.className = 'text-xs mt-2 text-red-600';
+      }
+    }
+  </script>
+</body>
+</html>
