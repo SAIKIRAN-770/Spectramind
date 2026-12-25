@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SpectraMind AI — Stage 2: UV & Multi-Solvent Engine</title>
+  <title>SpectraMind AI — Stage 3: Beer-Lambert & X/Y Regression</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
@@ -22,14 +22,14 @@
           <h1 class="text-lg font-bold text-slate-900 tracking-tight">SpectraMind AI</h1>
           <p class="text-xs text-slate-500">Live Hybrid GNN &amp; UV Analytical Method Validation</p>
         </div>
-        <span class="badge bg-indigo-50 text-indigo-700 border border-indigo-200">Stage 2: UV &amp; Solvents</span>
+        <span class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Stage 3: Beer-Lambert &amp; X/Y</span>
       </div>
       <nav class="flex gap-2 overflow-x-auto pb-1 text-xs font-medium">
         <button id="tab1" onclick="switchTab(1)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">1. Live Drug Profile</button>
-        <button id="tab2" onclick="switchTab(2)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">2. UV &amp; Multi-Solvent</button>
-        <button id="tab3" onclick="switchTab(3)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 whitespace-nowrap">3. Beer-Lambert &amp; X/Y (Stage 3)</button>
-        <button id="tab4" onclick="switchTab(4)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 whitespace-nowrap">4. Overlay Compare (Stage 4)</button>
-        <button id="tab5" onclick="switchTab(5)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400 whitespace-nowrap">5. Excel Export (Stage 5)</button>
+        <button id="tab2" onclick="switchTab(2)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">2. UV &amp; Multi-Solvent</button>
+        <button id="tab3" onclick="switchTab(3)" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white whitespace-nowrap">3. Beer-Lambert &amp; X/Y</button>
+        <button id="tab4" onclick="switchTab(4)" onclick="switchTab(4)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">4. Overlay Compare (Stage 4)</button>
+        <button id="tab5" onclick="switchTab(5)" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 whitespace-nowrap">5. Excel Export (Stage 5)</button>
       </nav>
     </div>
   </header>
@@ -108,7 +108,7 @@
     </section>
 
     <!-- PAGE 2: HYBRID GNN + MULTI-SOLVENT & CALIBRATION ENGINE -->
-    <section id="page2" class="space-y-4">
+    <section id="page2" class="hidden space-y-4">
       <div class="card p-4 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -145,48 +145,92 @@
         </div>
 
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <div class="text-slate-500">Est. λmax (GNN + Shift)</div>
-            <div id="lambdaMaxVal" class="text-lg font-bold text-slate-900 mt-0.5">— nm</div>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <div class="text-slate-500">Solvent Shift Note</div>
-            <div id="shiftNote" class="font-semibold text-indigo-700 mt-1">—</div>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <div class="text-slate-500">Est. Slope (m)</div>
-            <div id="slopeVal" class="text-lg font-bold text-slate-900 mt-0.5">—</div>
-          </div>
-          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200">
-            <div class="text-slate-500">Est. R² (Ideal)</div>
-            <div id="r2Val" class="text-lg font-bold text-emerald-700 mt-0.5">0.9994</div>
-          </div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Est. λmax</div><div id="lambdaMaxVal" class="text-lg font-bold mt-0.5">— nm</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Solvent Shift</div><div id="shiftNote" class="font-semibold text-indigo-700 mt-1">—</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Est. Slope (m)</div><div id="slopeVal" class="text-lg font-bold mt-0.5">—</div></div>
+          <div class="p-3 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Ideal R²</div><div class="text-lg font-bold text-emerald-700 mt-0.5">0.9994</div></div>
         </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="card p-4">
-          <h3 class="text-sm font-bold text-slate-900 mb-2">Simulated UV-Vis Absorption Spectrum (200–400 nm)</h3>
-          <canvas id="spectrumChart" height="220"></canvas>
-        </div>
-        <div class="card p-4">
-          <h3 class="text-sm font-bold text-slate-900 mb-2">Multi-Solvent Calibration Curves (Conc. vs Absorbance)</h3>
-          <canvas id="calibChart" height="220"></canvas>
-        </div>
-      </div>
-
-      <div class="card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p class="text-xs text-slate-600">
-          <strong>Note:</strong> Stage 2 uses a structural proxy + solvent shift model for pre-validation planning. Confirm experimental values with lab standards &amp; pharmacopeia monographs.
-        </p>
-        <button onclick="switchTab(3)" class="px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg whitespace-nowrap">
-          Proceed to Stage 3 (Beer-Lambert &amp; X/Y) →
-        </button>
+        <div class="card p-4"><h3 class="text-sm font-bold mb-2">Simulated UV-Vis Spectrum (200–400 nm)</h3><canvas id="spectrumChart" height="220"></canvas></div>
+        <div class="card p-4"><h3 class="text-sm font-bold mb-2">Multi-Solvent Calibration Curves</h3><canvas id="calibChart" height="220"></canvas></div>
       </div>
     </section>
 
-    <!-- Placeholders for Stage 3, 4, 5 -->
-    <section id="page3" class="hidden card p-6 text-sm text-slate-600">Stage 3 (Beer-Lambert Law Acceptability &amp; User X/Y Regression) next.</section>
+    <!-- PAGE 3: BEER-LAMBERT COMPLIANCE & USER X/Y REGRESSION -->
+    <section id="page3" class="space-y-4">
+
+      <!-- Beer-Lambert Acceptability Card -->
+      <div class="card p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Stage 3 — Beer-Lambert Law Acceptability &amp; Lab X/Y Regression</h2>
+            <p class="text-xs text-slate-500">Equation: A = ε · b · c &nbsp;|&nbsp; Optimum UV photometric window: 0.200 – 0.800 AU</p>
+          </div>
+          <span id="blVerdictBadge" class="badge bg-emerald-50 text-emerald-700 border border-emerald-200">Checking...</span>
+        </div>
+
+        <div id="blChecklist" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs"></div>
+      </div>
+
+      <!-- User X/Y Input + CSV Paste -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">Your Lab Calibration Points (X = Conc. µg/mL, Y = Abs. AU)</h3>
+            <button onclick="loadSampleXY()" class="text-xs px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-medium">Load Sample X/Y</button>
+          </div>
+
+          <textarea id="xyInput" rows="7" oninput="runRegression()"
+            class="w-full p-2.5 text-xs font-mono border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900"
+            placeholder="X, Y (one pair per line)&#10;2, 0.152&#10;6, 0.456&#10;10, 0.761&#10;14, 1.068&#10;18, 1.372">2, 0.152
+6, 0.456
+10, 0.761
+14, 1.068
+18, 1.372</textarea>
+
+          <div class="flex flex-wrap gap-2">
+            <button onclick="runRegression()" class="px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg">Calculate OLS Regression</button>
+            <button onclick="switchTab(4)" class="px-4 py-2 bg-indigo-600 text-white text-xs font-semibold rounded-lg">Proceed to Stage 4 Overlay →</button>
+          </div>
+        </div>
+
+        <!-- Regression Metrics & ICH Q2 Summary -->
+        <div class="card p-4 space-y-3">
+          <h3 class="text-sm font-bold text-slate-900">OLS Regression &amp; ICH Q2(R1) Metrics</h3>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Equation</div><div id="eqVal" class="font-mono font-bold text-slate-900 mt-0.5">—</div></div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Correlation (R²)</div><div id="r2UserVal" class="text-base font-bold text-emerald-700 mt-0.5">—</div></div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">Slope (m) / Intercept (c)</div><div id="mcVal" class="font-semibold mt-0.5">—</div></div>
+            <div class="p-2.5 bg-slate-50 rounded-lg border border-slate-200"><div class="text-slate-500">LOD / LOQ (µg/mL)</div><div id="lodLoqVal" class="font-semibold mt-0.5">—</div></div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-left text-slate-500">
+                  <th class="py-1.5">X (µg/mL)</th>
+                  <th class="py-1.5">Y Obs</th>
+                  <th class="py-1.5">Y Pred</th>
+                  <th class="py-1.5">Residual</th>
+                  <th class="py-1.5">Flag</th>
+                </tr>
+              </thead>
+              <tbody id="residualTable" class="divide-y divide-slate-100 font-mono"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Residual Chart -->
+      <div class="card p-4">
+        <h3 class="text-sm font-bold text-slate-900 mb-2">Residual Plot (Linearity &amp; Outlier Diagnostic)</h3>
+        <canvas id="residualChart" height="140"></canvas>
+      </div>
+    </section>
+
+    <!-- Placeholders for Stage 4 & 5 -->
     <section id="page4" class="hidden card p-6 text-sm text-slate-600">Stage 4 (Standard vs User Overlay Comparison) next.</section>
     <section id="page5" class="hidden card p-6 text-sm text-slate-600">Stage 5 (1-Click Excel Audit Export) next.</section>
   </main>
@@ -201,7 +245,8 @@
       solvent: 'methanol',
       lambdaMax: 248,
       slope: 0.042,
-      calibrationPoints: []
+      calibrationPoints: [],
+      userRegression: null
     };
 
     const SOLVENTS = {
@@ -213,7 +258,7 @@
       buffer:     { name: 'Buffer pH 7.4', shift: 5, gain: 1.01, note: 'Ionization shift (check pKa)' }
     };
 
-    let specChart = null, calChart = null;
+    let specChart = null, calChart = null, resChart = null;
 
     function switchTab(n) {
       for (let i = 1; i <= 5; i++) {
@@ -223,6 +268,7 @@
           (i === n ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700');
       }
       if (n === 2) recomputeUV();
+      if (n === 3) runRegression();
     }
 
     function quickSearch(name) {
@@ -297,7 +343,6 @@
       const cMax = Math.max(cMin + 1, Number(document.getElementById('concMax').value) || 20);
       const b = Math.max(0.1, Number(document.getElementById('pathLength').value) || 1.0);
 
-      // Hybrid GNN proxy from SMILES/complexity/heteroatoms
       const smiles = st.smiles || '';
       const ringBoost = (smiles.match(/c|n|o|s/gi) || []).length * 1.4;
       const baseLambda = 225 + Math.min(85, ringBoost + (st.complexity % 35));
@@ -312,10 +357,7 @@
       document.getElementById('shiftNote').textContent = sol.note;
       document.getElementById('slopeVal').textContent = slope;
 
-      // Spectrum (200-400 nm)
-      const wl = [];
-      const abs = [];
-      const midC = (cMin + cMax) / 2;
+      const wl = [], abs = [], midC = (cMin + cMax) / 2;
       for (let w = 200; w <= 400; w += 5) {
         wl.push(w);
         const peak = Math.exp(-Math.pow((w - lambdaMax) / 18, 2)) * (slope * midC);
@@ -323,7 +365,6 @@
         abs.push(Number((peak + secondary).toFixed(3)));
       }
 
-      // Multi-solvent calibration curves
       const concs = Array.from({ length: 6 }, (_, i) => Number((cMin + ((cMax - cMin) * i) / 5).toFixed(2)));
       st.calibrationPoints = concs.map(c => ({ x: c, y: Number((slope * c).toFixed(3)) }));
 
@@ -356,7 +397,114 @@
       });
     }
 
+    function loadSampleXY() {
+      const m = window.SpectraMindState.slope || 0.042;
+      const pts = [2, 6, 10, 14, 18].map(x => `${x}, ${(m * x * 1.15 + (Math.random() - 0.5) * 0.01).toFixed(3)}`);
+      document.getElementById('xyInput').value = pts.join('\n');
+      runRegression();
+    }
+
+    function parseXY(text) {
+      return text.split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .map(line => {
+          const parts = line.split(/[\s,;\t]+/).map(Number);
+          return (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) ? { x: parts[0], y: parts[1] } : null;
+        })
+        .filter(Boolean);
+    }
+
+    function runRegression() {
+      const pts = parseXY(document.getElementById('xyInput').value);
+      const tbody = document.getElementById('residualTable');
+      if (pts.length < 2) {
+        tbody.innerHTML = '<tr><td colspan="5" class="py-2 text-red-600">Enter at least 2 valid X, Y pairs.</td></tr>';
+        return;
+      }
+
+      const n = pts.length;
+      const sumX = pts.reduce((a, p) => a + p.x, 0);
+      const sumY = pts.reduce((a, p) => a + p.y, 0);
+      const meanX = sumX / n, meanY = sumY / n;
+
+      let num = 0, den = 0;
+      for (const p of pts) { num += (p.x - meanX) * (p.y - meanY); den += Math.pow(p.x - meanX, 2); }
+      const slope = den === 0 ? 0 : num / den;
+      const intercept = meanY - slope * meanX;
+
+      let ssRes = 0, ssTot = 0;
+      const rows = pts.map(p => {
+        const yPred = slope * p.x + intercept;
+        const res = p.y - yPred;
+        ssRes += res * res;
+        ssTot += Math.pow(p.y - meanY, 2);
+        return { x: p.x, y: p.y, yPred, res };
+      });
+
+      const r2 = ssTot === 0 ? 1 : Math.max(0, 1 - ssRes / ssTot);
+      const sy = n > 2 ? Math.sqrt(ssRes / (n - 2)) : 0;
+      const lod = slope !== 0 ? (3.3 * sy) / Math.abs(slope) : 0;
+      const loq = slope !== 0 ? (10 * sy) / Math.abs(slope) : 0;
+
+      const maxY = Math.max(...pts.map(p => p.y));
+      const minY = Math.min(...pts.map(p => p.y));
+      const inOptimum = minY >= 0.15 && maxY <= 1.0;
+      const linearOk = r2 >= 0.995;
+
+      const badge = document.getElementById('blVerdictBadge');
+      if (linearOk && maxY <= 1.2) {
+        badge.textContent = 'Acceptable (Linear)';
+        badge.className = 'badge bg-emerald-50 text-emerald-700 border border-emerald-200';
+      } else if (maxY > 1.2) {
+        badge.textContent = 'Deviation Risk (>1.2 AU)';
+        badge.className = 'badge bg-amber-50 text-amber-800 border border-amber-200';
+      } else {
+        badge.textContent = 'Check Linearity';
+        badge.className = 'badge bg-rose-50 text-rose-700 border border-rose-200';
+      }
+
+      document.getElementById('blChecklist').innerHTML = `
+        <div class="p-2.5 rounded-lg border ${linearOk ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/60 border-amber-200'}">
+          <div class="font-semibold">1. Linearity (R² ≥ 0.995)</div>
+          <div class="mt-0.5">${linearOk ? 'PASS' : 'WARN'} — R² = ${r2.toFixed(5)}</div>
+        </div>
+        <div class="p-2.5 rounded-lg border ${maxY <= 1.0 ? 'bg-emerald-50/60 border-emerald-200' : 'bg-amber-50/60 border-amber-200'}">
+          <div class="font-semibold">2. Photometric Range</div>
+          <div class="mt-0.5">${minY.toFixed(3)} – ${maxY.toFixed(3)} AU ${maxY > 1.0 ? '(Dilute/verify stray light)' : '(In range)'}</div>
+        </div>
+        <div class="p-2.5 rounded-lg border ${inOptimum ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+          <div class="font-semibold">3. Beer-Lambert Notes</div>
+          <div class="mt-0.5">Avoid H-bonding/pH shifts &amp; aggregation</div>
+        </div>
+      `;
+
+      document.getElementById('eqVal').textContent = `y = ${slope.toFixed(4)}x ${intercept >= 0 ? '+' : '-'} ${Math.abs(intercept).toFixed(4)}`;
+      document.getElementById('r2UserVal').textContent = r2.toFixed(5);
+      document.getElementById('mcVal').textContent = `${slope.toFixed(4)} / ${intercept.toFixed(4)}`;
+      document.getElementById('lodLoqVal').textContent = `${lod.toFixed(2)} / ${loq.toFixed(2)} µg/mL`;
+
+      const threshold = Math.max(0.02, 2.5 * sy);
+      tbody.innerHTML = rows.map(r => {
+        const flag = Math.abs(r.res) > threshold ? '<span class="text-rose-600 font-semibold">Outlier</span>' : '<span class="text-emerald-700">OK</span>';
+        return `<tr><td class="py-1">${r.x}</td><td>${r.y.toFixed(3)}</td><td>${r.yPred.toFixed(3)}</td><td>${r.res >= 0 ? '+' : ''}${r.res.toFixed(4)}</td><td>${flag}</td></tr>`;
+      }).join('');
+
+      window.SpectraMindState.userRegression = { points: pts, slope, intercept, r2, sy, lod, loq, rows };
+
+      if (resChart) resChart.destroy();
+      resChart = new Chart(document.getElementById('residualChart'), {
+        type: 'bar',
+        data: {
+          labels: rows.map(r => `${r.x} µg/mL`),
+          datasets: [{ label: 'Residuals (Y Obs - Y Pred)', data: rows.map(r => Number(r.res.toFixed(4))), backgroundColor: '#2563eb' }]
+        },
+        options: { responsive: true, scales: { y: { title: { display: true, text: 'Residual (AU)' } } } }
+      });
+    }
+
     recomputeUV();
+    runRegression();
   </script>
 </body>
 </html>
